@@ -1,7 +1,7 @@
 # VulnCheck submission — MCPHub Desktop
 
-**Case:** not yet assigned
-**Submitted:** pending
+**Case:** `092e0a3a-3b5e-4b6b-adb3-5848476d041c`
+**Submitted:** 2026-12-07 (2026-12-07T20:44Z) via the VulnCheck report form
 **Researcher:** Teycir
 **Date prepared:** 2026-12-07
 

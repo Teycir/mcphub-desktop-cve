@@ -7,5 +7,6 @@
 | 2026-12-07T18:34Z | Source evidence captured; release assets and manifests recorded |
 | 2026-12-07T18:36Z | Novelty check: 0 GitHub advisories, 0 CVE mentions in issues |
 | 2026-12-07T18:45Z | Package assembled in this repository |
-| — | Maintainer contact: pending |
-| — | CVE request: pending |
+| 2026-12-07T20:44Z | MC-2026-01 submitted to VulnCheck (case `092e0a3a-3b5e-4b6b-adb3-5848476d041c`); VulnCheck handles vendor outreach |
+| — | Maintainer contact: via VulnCheck |
+| — | CVE request: in triage |

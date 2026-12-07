@@ -5,8 +5,7 @@ Two security findings and one informational issue in
 application. Reviewed at commit `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (2026-12-02, app version
 26.12.1) and tested against the latest public release, **v26.11.25** (2026-11-30).
 
-This repository is the evidence package behind a CVE request. It is public; the vendor has not been
-contacted yet; no CVE has been assigned.
+This repository is the evidence package behind a CVE request. It is public; VulnCheck is coordinating vendor outreach; no CVE has been assigned yet.
 
 ## On this page
 
@@ -31,7 +30,7 @@ contacted yet; no CVE has been assigned.
 | MC-2026-02 — unauthenticated HTTP/MCP gateway | Runtime-proven from a separate network namespace and a bridged LAN guest; kept as a separate secondary candidate, no CVE requested here |
 | MC-2026-03 — default `admin`/`admin` | Informational; local UI only, not a remote vector |
 | Vendor contact | Not yet sent; VulnCheck is the intended CNA and handles vendor outreach |
-| CVE / case ID | Not assigned |
+| CVE / case ID | VulnCheck case `092e0a3a-3b5e-4b6b-adb3-5848476d041c` (submitted 2026-12-07); CVE not yet assigned |
 | Package integrity | `scripts/check-archive.sh` verifies `SHA256SUMS`, the pinned snapshot and the key evidence |
 
 ## Findings
@@ -239,7 +238,7 @@ intermediate release was individually re-verified. Details:
 | 2026-12-07T19:02Z | Runtime proof: official v26.11.25 serves unauthenticated `/servers`, `/rest` tool list, tool call and `/mcp` initialize on `0.0.0.0:23333` |
 | 2026-12-07T19:11Z | Remote-client proof: container `172.17.0.2` invokes a tool with no credentials |
 | 2026-12-07T19:50Z | Bridged Kali VM `192.168.1.101` invokes a tool with no credentials |
-| pending | Maintainer notice, CVE request and VulnCheck submission |
+| 2026-12-07T20:44Z | MC-2026-01 submitted to VulnCheck; case `092e0a3a-3b5e-4b6b-adb3-5848476d041c` |
 
 ## Status
 
@@ -250,7 +249,8 @@ Research and packaging: 2026-12-07.
 - MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02.
 - MC-2026-02 remains a separate, runtime-proven secondary candidate, reproduced from a separate network
   namespace and from a bridged LAN guest.
-- VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
+- VulnCheck case `092e0a3a-3b5e-4b6b-adb3-5848476d041c` opened 2026-12-07 for MC-2026-01; VulnCheck coordinates vendor
+  outreach under its 120-day policy. MC-2026-02 has not been submitted.
 
 ## License
 
