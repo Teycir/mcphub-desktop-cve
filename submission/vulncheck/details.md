@@ -29,9 +29,10 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
   `oauthServer.enabled=false` → `check_bearer_auth` returns `Ok(None)` on
   `/servers` and `/rest/*`; `skipAuth=true` also admits the management gate. `/servers`, `/rest/{server}/tools`,
   `/rest/{server}/call` reachable without a token.
-- Evidence level: source-confirmed. The official Linux build aborted during
-  fresh-DB migration v2→v3 (sqlx panic) before any listener existed, so the
-  runtime capture is still outstanding.
+- Evidence level: runtime-proven on v26.11.25. With HTTP exposure enabled and a
+  stdio server configured, unauthenticated `/servers`, `/rest/{server}/tools`,
+  `/rest/{server}/call` (file write via the server tool) and `/mcp` initialize
+  were served on `0.0.0.0:23333`. See `evidence/12-runtime-http-proof.txt`.
 
 ## Ask
 

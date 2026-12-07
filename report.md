@@ -15,7 +15,7 @@ MCPHub Desktop is a local manager for Model Context Protocol servers. It ships a
 1. **The Tauri updater signing private key is a tracked file in the public repository**, is documented as intentionally committed, has an **empty passphrase**, and is used by the release workflow to sign every macOS/Windows update. The corresponding public key is the one embedded in the application. A signature made with the committed key was verified against that public key; the keyid (`9cadccb9c9881edc`) also matches the signatures in the **live** update manifest for v26.11.25. Anyone with repository access can therefore mint an update the client treats as authentic.
 2. **The optional HTTP/MCP gateway has no authentication in its default configuration.** When `exposeHttp` is enabled, the service binds `0.0.0.0:23333`; bearer authentication and OAuth default to `false`, so `check_bearer_auth` returns "no key required" on `/servers` and `/rest/*`; `skipAuth` (default `true`) additionally admits the management gate. Any host that can reach the port can enumerate and invoke the user's configured MCP tools — which typically include filesystem and shell servers — without a token.
 
-Finding 1 is proven end-to-end at the cryptographic level. Finding 2 is established from source and configuration defaults, but the official Linux build could not be driven to the listening state in this environment (see §5).
+Finding 1 is proven end-to-end at the cryptographic level. Finding 2 is now proven at runtime: with HTTP exposure enabled, the official v26.11.25 build served unauthenticated requests over the LAN address, including a tool invocation that wrote a file (see §5).
 
 ---
 
@@ -186,7 +186,7 @@ No token, session, or login is involved.
 
 ### 3.5 CVSS 3.1 (provisional)
 
-`AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High** on a LAN. If the listener is reachable through a
+`AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High** on a LAN, confirmed at runtime; If the listener is reachable through a
 routed path (port forward, VPN, public cloud host), the metric becomes `AV:N` and the score is **9.8**.
 Final metric selection is left to the CNA.
 
@@ -207,24 +207,32 @@ Adjust down if the CNA treats "operator enabled HTTP exposure" as a mitigating p
 
 ---
 
-## 5. Runtime attempt and limitation
+## 5. Runtime proof
 
-Attempted: run the official v26.11.25 Linux build headless to capture an unauthenticated request.
+Environment: official `mcphub-desktop-linux-x64.deb` v26.11.25 (sha256 `bc3c3912…180fce`), extracted with `dpkg-deb -x`, run under `xvfb` with an isolated `HOME`/`XDG_*` profile.
 
-- Asset: `mcphub-desktop-linux-x64.deb`, sha256 `bc3c3912bc14ece76470360e2902c31c7228d734e2a5659dd43cc15eac180fce`.
-- Extracted with `dpkg-deb -x`; run under `xvfb-run` with isolated `HOME`/`XDG_*`.
-- Result: the app aborted during first-run migration **v2 → v3** with
-  `panicked at sqlx-sqlite-0.9.0/src/row.rs:43: index out of bounds: the len is 9 but the index is 9`
-  (`mcphub_lib::install_crash_hook` backtrace). The database reached `schema_version` v2 only; `config_json` was `NULL`; no users existed; **no listener on 23333 was created**.
-- Two runs (with and without `dbus-run-session`) produced the same abort.
+1. **Cold start aborts.** On a fresh database the build panics during migration v2→v3 (`sqlx` row index: len 9, index 9) after adding `config_json`. No listener is created.
+2. **Restart resumes.** Running again on the same database completes migrations to v47, seeds `admin`, and writes `{"exposeHttp":false,"httpPort":23333,...}` — confirming the server is off by default.
+3. **Enable exposure + a server.** With the app stopped, `exposeHttp` was set to `true` and a stdio server `poc-fs` (`python3 poc/stdio_server.py`, one `write_file` tool) was added to the `servers` table — the equivalent of the documented HTTP toggle plus adding an MCP server.
+4. **Listener appears.** `ss -ltnp` shows `LISTEN 0.0.0.0:23333`; the log records `MCPHub HTTP server listening on http://0.0.0.0:23333` and `[poc-fs] Connected (1 tools)`.
 
-Consequently MC-2026-02 is reported as **source-confirmed, not runtime-proven**. The package now ships
-a pinned source snapshot (`upstream-snapshot/`, 13 files with their own `SHA256SUMS`) so reviewers can
-check the cited lines without cloning the full repository. A reviewer with a working desktop session can validate it by enabling HTTP exposure, adding a filesystem MCP server, and running `poc/http_exposure_probe.sh <host> 23333 <server>` from a second machine.
+Unauthenticated requests, no `Authorization` header, sent to the host's LAN address `192.168.1.100` (`evidence/12-runtime-http-proof.txt`):
 
-The abort itself is worth reporting separately to the maintainer: a fresh install of the published build crashed in this environment before completing migrations. It may be environment-specific (sqlx statement metadata vs. `ALTER TABLE`), so it is not claimed as a universal defect.
+| Request | Result |
+|---------|--------|
+| `GET /health` | `200` |
+| `GET /servers` | `{"servers":[{"name":"poc-fs","connected":true,"tool_count":1}]}` |
+| `GET /rest/poc-fs/tools` | tool schema returned |
+| `POST /rest/poc-fs/call` | `WROTE 49 bytes to /tmp/mcphub-unauth-proof.txt`; file content verified, sha256 `82b31873…d910a` |
+| `POST /mcp` `initialize` | `serverInfo: {"name":"mcphub-desktop","version":"26.11.25"}` |
 
----
+Requests originated on the same machine but were sent to its non-loopback LAN address (`192.168.1.100`),
+so they traversed the network stack rather than loopback; no second physical host was used. The listener is
+bound to `0.0.0.0`, so any reachable peer would receive the same service.
+
+This is a real unauthenticated tool invocation, not just listing: a network peer without credentials caused a filesystem write through the user's configured MCP server. The write target was chosen by the test server.
+
+The cold-start migration abort is recorded separately as a reliability issue; it is reproducible on a fresh database and is not part of the security claim.
 
 ## 6. Timeline
 

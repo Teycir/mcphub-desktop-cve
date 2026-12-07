@@ -28,6 +28,7 @@
 | `evidence/09-updater-bundle.txt` | Harmless signed bundle accepted by the configured public key |
 | `evidence/10-novelty-expanded.txt` | Expanded novelty research |
 | `evidence/11-affected-versions.txt` | Affected version range |
+| `evidence/12-runtime-http-proof.txt` | Unauthenticated HTTP/MCP requests served at runtime |
 | `poc/updater_bundle_test.sh` | Builds and verifies a harmless signed update bundle |
 | `upstream-snapshot/` | Pinned copies of the cited upstream files |
 | `poc/verify_committed_key.sh` | Signs a payload with the repo key and verifies it |

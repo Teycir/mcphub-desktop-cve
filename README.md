@@ -6,7 +6,7 @@ Two security findings (plus an informational default-credential issue) in [skrst
 | ID | Finding | CWE | CVSS 3.1 | Evidence level |
 |----|---------|-----|----------|----------------|
 | **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic)**: forged signature verified against the shipped public key and the live update manifests |
-| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8 provisional** `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | **Source-confirmed only** (runtime blocked, see §Limitations) |
+| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8** `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25: unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize over the LAN address |
 | MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
 
 ## On this page
@@ -68,6 +68,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`09-updater-bundle.txt`](evidence/09-updater-bundle.txt) | Harmless signed bundle accepted by the configured public key |
 | [`10-novelty-expanded.txt`](evidence/10-novelty-expanded.txt) | Expanded novelty research and the CVE-2023-46115 distinction |
 | [`11-affected-versions.txt`](evidence/11-affected-versions.txt) | First/latest affected release and fixed-version status |
+| [`12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt) | Unauthenticated HTTP/MCP requests served by the real v26.11.25 build |
 | [`key-artifacts-SHA256SUMS.txt`](evidence/key-artifacts-SHA256SUMS.txt) | Hashes of the upstream key, public key and config |
 
 **Reproduction** (`poc/`)
@@ -121,6 +122,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | 2026-12-07T18:34Z | Source evidence captured (bind, auth gates, defaults, release manifests) |
 | 2026-12-07T18:36Z | Novelty check: 0 upstream advisories, 0 CVE mentions in issues |
 | 2026-12-07T18:40Z | `v1.0` published: https://github.com/Teycir/mcphub-desktop-cve |
+| 2026-12-07T19:02Z | Runtime proof: official v26.11.25 serves unauthenticated `/servers`, `/rest` tool list, tool call and `/mcp` initialize on `0.0.0.0:23333` |
 | 2026-12-07T18:43Z | `v1.1` re-verification: corrected bearer/`skipAuth` path, line anchors, panic transcript |
 | pending | Maintainer notice, CVE request and VulnCheck submission |
 
@@ -139,13 +141,13 @@ intermediate release was individually re-verified. Details: [`evidence/11-affect
 
 ## Limitations (read before citing)
 
-- **MC-2026-02 is not runtime-proven.** The official Linux build (v26.11.25 `.deb`, sha256 `bc3c3912…180fce`) aborts on a fresh database during migration v2→v3 with an `sqlx` row-index panic, before the config row or HTTP listener exists. In two headless runs under `xvfb` no listener on 23333 was ever created, so the exposure path could not be exercised end-to-end here. Details and logs: [`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt).
-- **MC-2026-02 requires the operator to enable HTTP exposure** (`exposeHttp`). Fresh installs migrate `exposeHttp=false` (schema default 0 → `migrate_v3`), so the server does not autostart on a new install. The exposure applies once the toggle is switched on — a normal step for users who want to serve remote MCP clients — and to installations upgraded from a version where `expose_http` was already 1.
+- **MC-2026-02 is runtime-proven, but only after the operator enables HTTP exposure.** On a cold first run the official v26.11.25 Linux build aborts during migration v2→v3 (an `sqlx` row-index panic); restarting on the same database resumes migrations to v47. With `exposeHttp=true` and a seeded stdio server, the listener on `0.0.0.0:23333` served every request below without an `Authorization` header (requests used the host's non-loopback LAN address; no second physical host was involved). Details: [`evidence/12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt); the first-run abort is recorded in [`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt).
+- **The exposure still requires the operator to enable HTTP** (`exposeHttp`). Fresh installs migrate `exposeHttp=false`, so the server does not autostart. It applies once the toggle is switched on (the documented way to serve remote MCP clients) and on upgrades where `expose_http` was already 1.
 - MC-2026-01's impact requires the attacker to get the forged update accepted (see [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md)); no claim is made that this was achieved on a victim machine.
 
 ## Status
 
-Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; MC-2026-02 is a separate secondary candidate. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
+Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; MC-2026-02 is a separate, now runtime-proven secondary candidate. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
 
 ## License
 
