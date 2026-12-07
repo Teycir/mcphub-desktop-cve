@@ -1,7 +1,7 @@
 # VulnCheck submission — MCPHub Desktop
 
-**Case:** `092e0a3a-3b5e-4b6b-adb3-5848476d041c`
-**Submitted:** 2026-12-07 (2026-12-07T20:44Z) via the VulnCheck report form
+**Cases:** MC-2026-01 `092e0a3a-3b5e-4b6b-adb3-5848476d041c`; MC-2026-02 `ae56b7d8-81e3-4bf7-9a2a-b19facd430fd`
+**Submitted:** 2026-12-07 via the VulnCheck report form (two separate submissions)
 **Researcher:** Teycir
 **Date prepared:** 2026-12-07
 
@@ -39,5 +39,5 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
 
 ## Ask
 
-A CVE ID for finding 1 (MC-2026-01) as a standalone submission. Finding 2 is a
-separate secondary candidate and is not part of this request. Package: https://github.com/Teycir/mcphub-desktop-cve
+A CVE ID for finding 1 (MC-2026-01) as a standalone submission, case `092e0a3a-3b5e-4b6b-adb3-5848476d041c`.
+Finding 2 was submitted separately as case `ae56b7d8-81e3-4bf7-9a2a-b19facd430fd` and is not part of this request. Package: https://github.com/Teycir/mcphub-desktop-cve

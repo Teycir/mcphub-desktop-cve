@@ -30,7 +30,7 @@ This repository is the evidence package behind a CVE request. It is public; Vuln
 | MC-2026-02 — unauthenticated HTTP/MCP gateway | Runtime-proven from a separate network namespace and a bridged LAN guest; kept as a separate secondary candidate, no CVE requested here |
 | MC-2026-03 — default `admin`/`admin` | Informational; local UI only, not a remote vector |
 | Vendor contact | Not yet sent; VulnCheck is the intended CNA and handles vendor outreach |
-| CVE / case ID | VulnCheck case `092e0a3a-3b5e-4b6b-adb3-5848476d041c` (submitted 2026-12-07); CVE not yet assigned |
+| CVE / case ID | VulnCheck cases `092e0a3a-3b5e-4b6b-adb3-5848476d041c` (MC-2026-01) and `ae56b7d8-81e3-4bf7-9a2a-b19facd430fd` (MC-2026-02), both submitted 2026-12-07; CVEs not yet assigned |
 | Package integrity | `scripts/check-archive.sh` verifies `SHA256SUMS`, the pinned snapshot and the key evidence |
 
 ## Findings
@@ -239,6 +239,7 @@ intermediate release was individually re-verified. Details:
 | 2026-12-07T19:11Z | Remote-client proof: container `172.17.0.2` invokes a tool with no credentials |
 | 2026-12-07T19:50Z | Bridged Kali VM `192.168.1.101` invokes a tool with no credentials |
 | 2026-12-07T20:44Z | MC-2026-01 submitted to VulnCheck; case `092e0a3a-3b5e-4b6b-adb3-5848476d041c` |
+| 2026-12-07T20:50Z | MC-2026-02 submitted separately; case `ae56b7d8-81e3-4bf7-9a2a-b19facd430fd` |
 
 ## Status
 
@@ -249,8 +250,8 @@ Research and packaging: 2026-12-07.
 - MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02.
 - MC-2026-02 remains a separate, runtime-proven secondary candidate, reproduced from a separate network
   namespace and from a bridged LAN guest.
-- VulnCheck case `092e0a3a-3b5e-4b6b-adb3-5848476d041c` opened 2026-12-07 for MC-2026-01; VulnCheck coordinates vendor
-  outreach under its 120-day policy. MC-2026-02 has not been submitted.
+- VulnCheck cases opened 2026-12-07: `092e0a3a-3b5e-4b6b-adb3-5848476d041c` for MC-2026-01 and `ae56b7d8-81e3-4bf7-9a2a-b19facd430fd` for MC-2026-02;
+  VulnCheck coordinates vendor outreach under its 120-day policy.
 
 ## License
 
