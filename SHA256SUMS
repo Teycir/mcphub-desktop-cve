@@ -2,7 +2,7 @@ c8c1d675b9fe4a5d54b74757f117a779692ba4e4e70cf4a503d72d8ad71c4b07  ./advisory/ups
 c643767cc43e2cb2d7e95b7341df9ca06f22c9ba25624793a637b7781129da18  ./cve-submission/attacker-cost.md
 0f7c276a37d8e3ff7d467b7272a3a7b131a94ebd6e67a309b350fc193034aa42  ./cve-submission/attack-path-simple.md
 6e04179166cb1458e0d3c800b50c9b82899a1539ec31c62993555bfce53354b4  ./cve-submission/MANIFEST.txt
-df587254539bcb36f852edb9455995b30ca14c1bd2d82120190e52d342d9706c  ./cve-submission/mc-2026-02-secondary.md
+ba015e2ef86447348d76f90603a107da1d73094ce56f2934962e20909d972b2e  ./cve-submission/mc-2026-02-secondary.md
 4768cbce16d9d2a4e95ec17c7436848c5aebeaed145207f945cc5f82c9f0a012  ./CVE-SUBMISSION.md
 0f1463f1679e845b2467bacd64c8c1168b7c4c1b8030bb082a61b11558a4e32a  ./cve-submission/range-verification.txt
 79b0e61ceb1bb7a9f6643e6bb798cade2d9131049d9a862510f1648c70ceded0  ./disclosure/contact-log.md
