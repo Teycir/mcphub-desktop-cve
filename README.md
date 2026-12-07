@@ -1,42 +1,125 @@
 # MCPHub Desktop — security findings package
 
-Two security findings (plus an informational default-credential issue) in [skrstop/MCPHub-Desktop](https://github.com/skrstop/MCPHub-Desktop) (Tauri 2 + Rust + React desktop app, ~1.1k stars), reviewed at commit
-`c0466b42179c0dd5de69dd374f5d1a6dcb938823` (2026-12-02, app version 26.12.1) and against the latest public release **v26.11.25**.
+Two security findings and one informational issue in
+[skrstop/MCPHub-Desktop](https://github.com/skrstop/MCPHub-Desktop), a Tauri 2 + Rust + React desktop
+application. Reviewed at commit `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (2026-12-02, app version
+26.12.1) and tested against the latest public release, **v26.11.25** (2026-11-30).
 
-| ID | Finding | CWE | CVSS 3.1 | Evidence level |
-|----|---------|-----|----------|----------------|
-| **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** (provisional) `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic)**: forged signature verified against the shipped public key and the live update manifests |
-| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8** (provisional) `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25 from a separate network namespace and from a bridged Kali guest on the LAN (`192.168.1.101`): unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize over the LAN address |
-| MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
+This repository is the evidence package behind a CVE request. It is public; the vendor has not been
+contacted yet; no CVE has been assigned.
 
 ## On this page
 
-- [Why MC-2026-01 is the primary report](#why-mc-2026-01-is-the-primary-report)
-- [Quick verification (one minute)](#quick-verification-one-minute)
+- [Status at a glance](#status-at-a-glance)
+- [Findings](#findings)
+- [What is proven, and what is not claimed](#what-is-proven-and-what-is-not-claimed)
+- [Prerequisites](#prerequisites)
+- [Quick verification](#quick-verification)
 - [Affected versions](#affected-versions)
+- [How to read this package](#how-to-read-this-package)
 - [Index — every packaged file](#index)
 - [Timeline (UTC)](#timeline-utc)
 - [Limitations](#limitations-read-before-citing)
 - [Status](#status)
 - [License](#license)
 
-## Why MC-2026-01 is the primary report
+## Status at a glance
 
-The updater key is not merely present: the repository's own documentation says it is committed on purpose, the CI workflow reads it from the checkout and signs release artifacts with an **empty password**, and the public key embedded in `tauri.conf.json` has keyid `9cadccb9c9881edc` — exactly the keyid of signatures produced with the committed key and of the signatures in the **live** `latest.json` served for v26.11.25.
+| Item | State |
+|---|---|
+| MC-2026-01 — updater private key | Cryptographically proven; this is the finding submitted for a CVE (7.5, provisional) |
+| MC-2026-02 — unauthenticated HTTP/MCP gateway | Runtime-proven from a separate network namespace and a bridged LAN guest; kept as a separate secondary candidate, no CVE requested here |
+| MC-2026-03 — default `admin`/`admin` | Informational; local UI only, not a remote vector |
+| Vendor contact | Not yet sent; VulnCheck is the intended CNA and handles vendor outreach |
+| CVE / case ID | Not assigned |
+| Package integrity | `scripts/check-archive.sh` verifies `SHA256SUMS`, the pinned snapshot and the key evidence |
 
-That means anyone who can read the public repository can produce an update bundle that the installed application will accept as authentic. The remaining step is delivery (see the attack-path discussion), which is why the score is 7.5 rather than 9+.
+## Findings
 
-## Quick verification (one minute)
+| ID | Finding | CWE | CVSS 3.1 | Evidence level |
+|----|---------|-----|----------|----------------|
+| **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase, and CI signs releases with it | CWE-321 | **7.5** (provisional) `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic):** a signature made with the committed key verifies against the shipped public key and matches the live update manifests |
+| **MC-2026-02** | With HTTP exposure enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any reachable host can list and invoke every configured MCP tool | CWE-306 / CWE-1188 | **8.8** (provisional) `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25 from a separate Docker network namespace and from a bridged Kali guest at `192.168.1.101`: unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize |
+| MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
+
+**Why MC-2026-01 is the primary report.** The key is not merely present: the repository's own
+documentation says it is committed on purpose, the CI workflow reads it from the checkout and signs
+release artifacts with an **empty password**, and the public key in `tauri.conf.json` has keyid
+`9cadccb9c9881edc` — the same keyid as signatures made with the committed key and as the signatures in
+the **live** `latest.json` for v26.11.25. Anyone who can read the repository can produce an update bundle
+the installed application accepts as authentic. Delivery to the updater is the remaining step, which is
+why the score is 7.5 rather than 9+.
+
+## What is proven, and what is not claimed
+
+| Claim | Status |
+|---|---|
+| The committed file is the production updater key, with an empty passphrase | Proven: keyid match against `tauri.conf.json` and live manifests; Ed25519 verification PASS |
+| Anyone with repository access can produce a signature the updater accepts | Proven cryptographically; bundle acceptance test PASS |
+| An attacker can deliver that bundle to a victim and execute code | **Not claimed.** Delivery to the updater is discussed as an attack path, not demonstrated on a victim machine |
+| The exposed HTTP gateway serves requests without credentials | Proven on the official v26.11.25 build, including from a bridged LAN guest |
+| A fresh install automatically exposes the gateway | **Not claimed.** `exposeHttp` defaults to false; the operator must enable it |
+| The gateway is reachable in an arbitrary deployment | Depends on host firewall/router/NAT policy; the test host needed a scoped rule because UFW blocked the port |
+
+## Prerequisites
+
+**MC-2026-01:** read access to the public repository. No authentication or special configuration is
+needed; the key is tracked in git history.
+
+**MC-2026-02:** all three must hold.
+
+1. The operator enables the documented HTTP feature (`exposeHttp`), so the listener starts on
+   `0.0.0.0:23333`. Fresh installs migrate `exposeHttp=false`.
+2. Bearer auth and OAuth stay off (the defaults), or `skipAuth` admits the management gate.
+3. The port is reachable through host firewall, router or NAT policy. UFW blocked it on the test host
+   until a rule scoped to the client address was added.
+
+## Quick verification
 
 ```bash
 git clone --depth 1 https://github.com/skrstop/MCPHub-Desktop
 cd MCPHub-Desktop
-sha256sum src-tauri/updater/mcphub.key      # 010036f9764da9c9d52fa8ca52a91e690565c07e0bf6bf719b15115c27d0c63f
-cat src-tauri/updater/README.md             # "private key ... committed to the repository", "password: none"
+sha256sum src-tauri/updater/mcphub.key   # 010036f9764da9c9d52fa8ca52a91e690565c07e0bf6bf719b15115c27d0c63f
+cat src-tauri/updater/README.md          # private key committed on purpose; empty password
 grep -n TAURI_SIGNING_PRIVATE_KEY .github/workflows/release.yml
 ```
 
-Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) (demands no secret — the key is in the repo). Bundle-acceptance test: [`poc/updater_bundle_test.sh`](poc/updater_bundle_test.sh) signs a harmless text bundle and verifies it with an independent implementation of the same minisign check the updater uses — cryptographic acceptance, not an executed application install.
+- Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) — needs no
+  secret, because the key is in the repository.
+- Bundle-acceptance test: [`poc/updater_bundle_test.sh`](poc/updater_bundle_test.sh) — signs a harmless
+  text bundle and verifies it with an independent implementation of the same minisign check. This is
+  cryptographic acceptance, not an executed application install.
+- HTTP reproduction: [`poc/http_exposure_probe.sh`](poc/http_exposure_probe.sh) against an exposed
+  instance; [`poc/lan_client_probe.sh`](poc/lan_client_probe.sh) from a second LAN host.
+- Package self-check: `./scripts/check-archive.sh` (manifest, pinned snapshot, key scan, runtime proofs).
+
+## Affected versions
+
+| Ref | Key present | Note |
+|-----|-------------|------|
+| commits `d6c15efaff` / `60783bd5b6` | 2026-06-17 / 2026-06-18 | First commits touching `mcphub.key` |
+| release `v1.0.18002` | 2026-06-24 | **First confirmed affected release** (blob `d32c9f29…`) |
+| release `v26.11.25` | 2026-11-30 | Latest release at review time; same key blob |
+| source HEAD `c0466b4` | 2026-12-02 | Same key blob |
+| fixed version | — | **None known as of 2026-12-07** |
+
+Presence was verified at the first release carrying the key, at the latest release and at HEAD; not every
+intermediate release was individually re-verified. Details:
+[`evidence/11-affected-versions.txt`](evidence/11-affected-versions.txt).
+
+## How to read this package
+
+- **CNA / CVE reviewer:** start with [`CVE-SUBMISSION.md`](CVE-SUBMISSION.md), then
+  [`report.md`](report.md) §2 and the cryptographic evidence in
+  [`evidence/02-signature-forgery.txt`](evidence/02-signature-forgery.txt) and
+  [`evidence/09-updater-bundle.txt`](evidence/09-updater-bundle.txt).
+- **Maintainer:** [`advisory/upstream-notice.md`](advisory/upstream-notice.md) and
+  [`PRIORITY.md`](PRIORITY.md) for fix order.
+- **Skeptic:** [`Limitations`](#limitations-read-before-citing), the exact HTTP bodies in
+  [`evidence/13-remote-client.txt`](evidence/13-remote-client.txt) and
+  [`evidence/15-kali-lan-client.txt`](evidence/15-kali-lan-client.txt), and the server-side
+  `activity_log` rows quoted in both.
+- **HTTP finding:** [`cve-submission/mc-2026-02-secondary.md`](cve-submission/mc-2026-02-secondary.md).
 
 ## Index
 
@@ -44,9 +127,9 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 
 | File | Contents |
 |------|----------|
-| [`README.md`](README.md) | This file: findings, verification, index, timeline, limitations |
+| [`README.md`](README.md) | This file: status, findings, verification, index, timeline, limitations |
 | [`report.md`](report.md) | Full technical report: both findings, code references, CVSS, remediation |
-| [`INDEX.md`](INDEX.md) | Index of the package |
+| [`INDEX.md`](INDEX.md) | Flat index of the package |
 | [`PRIORITY.md`](PRIORITY.md) | Fix order for the maintainer |
 | [`SECURITY.md`](SECURITY.md) | Disclosure policy for this package |
 | [`CVE-SUBMISSION.md`](CVE-SUBMISSION.md) | CVE request text ready for a CNA |
@@ -57,19 +140,19 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 
 | File | Contents |
 |------|----------|
-| [`01-committed-key.txt`](evidence/01-committed-key.txt) | Key location, hashes, commit history, CI usage |
+| [`01-committed-key.txt`](evidence/01-committed-key.txt) | Key location, hashes, commit history, CI usage, key-ID byte order |
 | [`02-signature-forgery.txt`](evidence/02-signature-forgery.txt) | Forged signature, keyid comparison, Ed25519 PASS |
 | [`03-release-artifacts.txt`](evidence/03-release-artifacts.txt) | Release assets, live manifest, Linux `.deb` hash |
 | [`04-http-surface-source.txt`](evidence/04-http-surface-source.txt) | Bind address, auth gates, code excerpts |
 | [`05-fresh-install-defaults.txt`](evidence/05-fresh-install-defaults.txt) | Migration defaults, admin seed, UI defaults |
-| [`06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt) | Headless run, `sqlx` panic, no listener |
+| [`06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt) | Headless run, `sqlx` panic, no listener (historical; annotated) |
 | [`07-novelty.txt`](evidence/07-novelty.txt) | Advisories/CVE search results |
 | [`08-poc-run.txt`](evidence/08-poc-run.txt) | End-to-end run of the shipped verification script |
 | [`09-updater-bundle.txt`](evidence/09-updater-bundle.txt) | Harmless signed bundle accepted by the configured public key |
 | [`10-novelty-expanded.txt`](evidence/10-novelty-expanded.txt) | Expanded novelty research and the CVE-2023-46115 distinction |
 | [`11-affected-versions.txt`](evidence/11-affected-versions.txt) | First/latest affected release and fixed-version status |
 | [`12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt) | Unauthenticated HTTP/MCP requests served by the real v26.11.25 build |
-| [`13-remote-client.txt`](evidence/13-remote-client.txt) | Same, from a separate Docker network namespace with exact request bodies |
+| [`13-remote-client.txt`](evidence/13-remote-client.txt) | Same, from a separate Docker network namespace, with exact request bodies |
 | [`14-novelty-02.txt`](evidence/14-novelty-02.txt) | Documented expectations and novelty for MC-2026-02 |
 | [`15-kali-lan-client.txt`](evidence/15-kali-lan-client.txt) | Unauthenticated tool call from a bridged Kali VM on the LAN |
 | [`key-artifacts-SHA256SUMS.txt`](evidence/key-artifacts-SHA256SUMS.txt) | Hashes of the upstream key, public key and config |
@@ -79,7 +162,9 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | File | Contents |
 |------|----------|
 | [`verify_committed_key.sh`](poc/verify_committed_key.sh) | Signs a payload with the repo key and verifies it against the shipped public key and live manifests |
+| [`updater_bundle_test.sh`](poc/updater_bundle_test.sh) | Builds a harmless signed update bundle and checks it against the configured public key |
 | [`http_exposure_probe.sh`](poc/http_exposure_probe.sh) | Unauthenticated requests against an exposed instance |
+| [`lan_client_probe.sh`](poc/lan_client_probe.sh) | Same probe, intended to run from a separate physical LAN host |
 | [`stdio_server.py`](poc/stdio_server.py) | Minimal MCP stdio server used for the exposure test |
 | [`payload.bin`](poc/payload.bin), [`payload.bin.sig`](poc/payload.bin.sig) | Test payload and its signature |
 
@@ -91,7 +176,6 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`disclosure/contact-log.md`](disclosure/contact-log.md) | Who was contacted, when, through which channel |
 | [`disclosure/timeline.md`](disclosure/timeline.md) | Chronological disclosure record |
 | [`cve-submission/mc-2026-02-secondary.md`](cve-submission/mc-2026-02-secondary.md) | HTTP finding, kept out of the CVE request |
-| [`poc/lan_client_probe.sh`](poc/lan_client_probe.sh) | Probe to run from an independent physical LAN host |
 | [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md) | Attack narrative for a CNA |
 | [`cve-submission/attacker-cost.md`](cve-submission/attacker-cost.md) | Attacker cost breakdown |
 | [`cve-submission/range-verification.txt`](cve-submission/range-verification.txt) | Version and asset verification |
@@ -103,7 +187,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 
 | File | Contents |
 |------|----------|
-| [`check-archive.sh`](scripts/check-archive.sh) | Verifies required files, `SHA256SUMS` and key evidence |
+| [`check-archive.sh`](scripts/check-archive.sh) | Verifies required files, `SHA256SUMS`, snapshot, key scan and runtime proofs |
 | [`make-dist.sh`](scripts/make-dist.sh) | Builds a distributable zip |
 
 **Pinned upstream source** (`upstream-snapshot/`)
@@ -111,7 +195,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | File | Contents |
 |------|----------|
 | [`COMMIT.txt`](upstream-snapshot/COMMIT.txt) | Repository, commit and capture date for the snapshot |
-| `src-tauri/...`, `frontend/...`, `.github/...` | The exact files cited in the report (13 files, `SHA256SUMS` inside) |
+| `src-tauri/...`, `frontend/...`, `.github/...` | The exact files cited in the report: 11 upstream files, plus `COMMIT.txt` and a `SHA256SUMS` inside the directory |
 
 ## Timeline (UTC)
 
@@ -131,33 +215,38 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | 2026-12-07T19:50Z | Bridged Kali VM `192.168.1.101` invokes a tool with no credentials |
 | pending | Maintainer notice, CVE request and VulnCheck submission |
 
-## Affected versions
-
-| Ref | Key present | Note |
-|-----|-------------|------|
-| commit `d6c15efaff` / `60783bd5b6` | 2026-06-17 / 2026-06-18 | First commits touching `mcphub.key` |
-| release `v1.0.18002` | 2026-06-24 | **First confirmed affected release** (blob `d32c9f29…`) |
-| release `v26.11.25` | 2026-11-30 | Latest release at review time; same key blob |
-| source HEAD `c0466b4` | 2026-12-02 | Same key blob |
-| fixed version | — | **None known as of 2026-12-07** |
-
-Presence was verified at the first release carrying the key, the latest release and HEAD; not every
-intermediate release was individually re-verified. Details: [`evidence/11-affected-versions.txt`](evidence/11-affected-versions.txt).
-
 ## Limitations (read before citing)
 
 - **CVE acceptance for MC-2026-01 is not certain.** Upstream's `src-tauri/updater/README.md` documents the
   public key as intentional and says signatures are for integrity, not security. Report §2.8 quotes that and
-  argues the remaining security consequence using Tauri's own updater documentation; a CNA may still treat
+  argues the remaining security consequence using Tauri's own updater documentation. A CNA may still treat
   the documented intent as decisive.
-- **MC-2026-02 is runtime-proven, but only after the operator enables HTTP exposure.** On a cold first run the official v26.11.25 Linux build aborts during migration v2→v3 (an `sqlx` row-index panic); restarting on the same database resumes migrations to v47. With `exposeHttp=true` and a seeded stdio server, the listener on `0.0.0.0:23333` served every request below without an `Authorization` header (a separate Docker network namespace at `172.17.0.2` and a separate bridged Kali VM at `192.168.1.101` both reached the host LAN address `192.168.1.100`; independent physical hardware remains untested). Reachability also requires the host firewall/router to allow the port — UFW blocked it here until a scoped test rule was added. Details: [`evidence/12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt); the first-run abort is recorded in [`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt).
-- **The exposure still requires the operator to enable HTTP** (`exposeHttp`). Fresh installs migrate `exposeHttp=false`, so the server does not autostart. It applies once the toggle is switched on (the documented way to serve remote MCP clients) and on upgrades where `expose_http` was already 1.
-- MC-2026-01's impact requires the attacker to get the forged update accepted (see [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md)); no claim is made that this was achieved on a victim machine.
+- **MC-2026-01 does not claim delivery.** The cryptographic acceptance is proven; getting a forged bundle
+  installed on a victim machine is an attack path
+  ([`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md)), not a demonstrated
+  compromise.
+- **MC-2026-02 requires the operator to enable HTTP exposure.** `exposeHttp` defaults to false on fresh
+  installs, so the server does not autostart; it applies once the toggle is switched on, and on upgrades
+  where `expose_http` was already 1.
+- **MC-2026-02 also requires network reachability.** The test host's UFW blocked port 23333 until a rule
+  scoped to the client was added. A deployment needs host firewall, router or NAT to permit the port.
+- **The LAN evidence is a bridged VM, not separate hardware.** The Kali guest has its own kernel, MAC and
+  address, but runs on the same physical machine; independent physical hardware remains untested. The
+  first-run migration abort is a reliability issue recorded separately
+  ([`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt)) and is not part of the security claim.
 
 ## Status
 
-Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02, which remains a separate, runtime-proven secondary candidate. A separate bridged Kali VM on the LAN (`192.168.1.101`) has since reproduced it; the only remaining gap is independent physical hardware. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
+Research and packaging: 2026-12-07.
+
+- No public upstream advisory (GitHub security advisories: 0; issues mentioning CVE: 0). Absence of a
+  private advisory cannot be proven.
+- MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02.
+- MC-2026-02 remains a separate, runtime-proven secondary candidate, reproduced from a separate network
+  namespace and from a bridged LAN guest.
+- VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
 
 ## License
 
-Package text and scripts: MIT (see `LICENSE`). Quoted upstream code and documentation remain under the upstream project's terms.
+Package text and scripts: MIT (see `LICENSE`). Quoted upstream code and documentation remain under the
+upstream project's terms.
