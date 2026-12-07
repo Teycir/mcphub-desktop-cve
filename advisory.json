@@ -1,0 +1,109 @@
+{
+  "schema": "cve-repo-advisory/1",
+  "repo": "Teycir/mcphub-desktop-cve",
+  "as_of": "2026-12-07",
+  "source_of_truth": "This repository's own files. Null means not recorded here; never infer or invent values.",
+  "title": "MCPHub Desktop: updater private key (MC-2026-01) and unauthenticated HTTP/MCP gateway (MC-2026-02)",
+  "product": {
+    "name": "skrstop/MCPHub-Desktop (Tauri 2 + Rust + React)",
+    "upstream": "https://github.com/skrstop/MCPHub-Desktop"
+  },
+  "summary": "Two security findings and one informational issue. MC-2026-01 (updater private key) is the finding submitted for a CVE.",
+  "affected": "Reviewed commit c0466b42179c0dd5de69dd374f5d1a6dcb938823 (2026-12-02, app 26.12.1); tested against latest release v26.11.25 (2026-11-30)",
+  "fix_status": "Not recorded in README",
+  "cwe": [
+    "CWE-306",
+    "CWE-321",
+    "CWE-1188",
+    "CWE-1392"
+  ],
+  "findings": [
+    {
+      "id": "MC-2026-01",
+      "title": "Updater private signing key committed to the public repository",
+      "severity": null,
+      "cvss_version": "3.1",
+      "cvss_score": 7.5,
+      "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H",
+      "cwe": [
+        "CWE-321"
+      ],
+      "cve": null,
+      "status": "Cryptographically proven; submitted for CVE",
+      "note": "Provisional score"
+    },
+    {
+      "id": "MC-2026-02",
+      "title": "Unauthenticated HTTP/MCP gateway",
+      "severity": null,
+      "cvss_version": "3.1",
+      "cvss_score": 8.8,
+      "cvss_vector": "CVSS:3.1/AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "cwe": [
+        "CWE-306",
+        "CWE-1188"
+      ],
+      "cve": null,
+      "status": "Runtime-proven; secondary candidate",
+      "note": "Provisional score (9.8 if routed). README status table lists a VulnCheck case for it; another README line says no CVE is requested for it"
+    },
+    {
+      "id": "MC-2026-03",
+      "title": "Default `admin`/`admin`",
+      "severity": "Informational",
+      "cvss_version": null,
+      "cvss_score": null,
+      "cvss_vector": null,
+      "cwe": [
+        "CWE-1392"
+      ],
+      "cve": null,
+      "status": "Local UI only; not a remote vector",
+      "note": null
+    }
+  ],
+  "cve": {
+    "ids": [],
+    "status": "None assigned (README)"
+  },
+  "related_cves": [
+    {
+      "id": "CVE-2023-46115",
+      "relation": "Referenced in evidence/10-novelty-expanded.txt for a novelty distinction"
+    }
+  ],
+  "disclosure": "VulnCheck cases 092e0a3a-3b5e-4b6b-adb3-5848476d041c (MC-2026-01) and ae56b7d8-81e3-4bf7-9a2a-b19facd430fd (MC-2026-02), submitted 2026-12-07; vendor contact not yet sent, VulnCheck handles outreach (README status table)",
+  "status": "Public repo; submitted to VulnCheck 2026-12-07; no CVE assigned.",
+  "notes": [
+    "`scripts/check-archive.sh` verifies SHA256SUMS, the pinned snapshot and key evidence. The public repo is Teycir/mcphub-desktop-cve."
+  ],
+  "files": {
+    "readme": "README.md",
+    "reports": [
+      "report.md"
+    ],
+    "status_records": [
+      "PRIORITY.md"
+    ],
+    "poc": [
+      "poc/"
+    ],
+    "evidence": [
+      "evidence/"
+    ],
+    "submission": [
+      "advisory/",
+      "cve-submission/",
+      "submission/"
+    ],
+    "disclosure": [
+      "disclosure/"
+    ],
+    "assigned_cve_records": [],
+    "checksums": [
+      "SHA256SUMS",
+      "evidence/key-artifacts-SHA256SUMS.txt",
+      "upstream-snapshot/SHA256SUMS"
+    ]
+  }
+}
