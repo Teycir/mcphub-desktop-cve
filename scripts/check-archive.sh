@@ -13,7 +13,7 @@ for f in README.md report.md INDEX.md SECURITY.md PRIORITY.md CVE-SUBMISSION.md 
          evidence/11-affected-versions.txt evidence/12-runtime-http-proof.txt evidence/13-remote-client.txt evidence/14-novelty-02.txt \
          poc/updater_bundle_test.sh \
          upstream-snapshot/COMMIT.txt upstream-snapshot/SHA256SUMS \
-         poc/verify_committed_key.sh poc/http_exposure_probe.sh poc/payload.bin \
+         poc/verify_committed_key.sh poc/http_exposure_probe.sh poc/lan_client_probe.sh poc/payload.bin \
          submission/vulncheck/details.md SHA256SUMS; do
   if [ ! -f "$f" ]; then echo "MISSING $f"; fail=1; fi
 done

@@ -93,7 +93,7 @@ An attacker can sign an arbitrary update bundle. When the application's updater 
 - **Local privilege boundary:** any local process able to write to the update download path or to the manifest cache can stage the signed bundle.
 - The key cannot be revoked by the vendor without shipping a new public key, and every already-installed version trusts it.
 
-### 2.6 CVSS 3.1
+### 2.6 CVSS 3.1 (provisional)
 
 `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` = **7.5 High**
 
@@ -133,8 +133,9 @@ downgrade rules; those remain out of scope.
 ### 2.8 Why documented intent does not neutralise the finding
 
 Upstream documents the key as public on purpose. That is relevant to triage, but it does not remove the
-vulnerability: Tauri's updater signature exists to establish **publisher authenticity** — only the vendor
-can produce a bundle the client accepts. A private key that anyone can read makes that guarantee vacuous.
+vulnerability: Tauri's updater signature exists to establish **publisher authenticity**, including protection against
+compromise of the update distribution infrastructure (release host, CI, mirror, GitHub release access) —
+only the vendor can produce a bundle the client accepts. A private key that anyone can read makes that guarantee vacuous.
 After the design choice, a valid signature proves only that *someone with repository access* signed the
 bundle, which is exactly what an attacker has. Users cannot consent to a guarantee the design removes,
 and the documentation does not warn that update authenticity is no longer provided.
@@ -168,7 +169,10 @@ fallback is permissive for a *missing* key, while a normally migrated database a
 Consequence: a configuration whose `exposeHttp` key is absent still starts the listener, and an
 upgraded install keeps whatever value it had. This is a real edge case, not the fresh-install default.
 
-Once `exposeHttp` is switched on (Settings → HTTP service, a supported feature for serving remote MCP clients), the config still lacks authentication.
+**Prerequisite, stated prominently:** this is not a service exposed on fresh installations. `exposeHttp`
+defaults to false, and exposure begins only when the operator enables the documented HTTP feature (Settings
+→ HTTP service, a supported feature for serving remote MCP clients) or upgrades a config that already had
+it on. Once switched on, the config still lacks authentication.
 
 ### 3.2 Bind and authentication path
 
@@ -198,7 +202,7 @@ No token, session, or login is involved.
 - The README advertises bearer-key auth and describes external-client use, but does not document an
   unauthenticated exposed mode (`evidence/14-novelty-02.txt`).
 
-### 3.5 CVSS 3.1
+### 3.5 CVSS 3.1 (provisional)
 
 `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High** on a LAN, confirmed at runtime; If the listener is reachable through a
 routed path (port forward, VPN, public cloud host), the metric becomes `AV:N` and the score is **9.8**.

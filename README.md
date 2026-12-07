@@ -5,8 +5,8 @@ Two security findings (plus an informational default-credential issue) in [skrst
 
 | ID | Finding | CWE | CVSS 3.1 | Evidence level |
 |----|---------|-----|----------|----------------|
-| **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic)**: forged signature verified against the shipped public key and the live update manifests |
-| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8** `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25 from a separate network namespace: unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize over the LAN address |
+| **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** (provisional) `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic)**: forged signature verified against the shipped public key and the live update manifests |
+| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8** (provisional) `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25 from a separate network namespace: unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize over the LAN address |
 | MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
 
 ## On this page
@@ -90,6 +90,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`disclosure/contact-log.md`](disclosure/contact-log.md) | Who was contacted, when, through which channel |
 | [`disclosure/timeline.md`](disclosure/timeline.md) | Chronological disclosure record |
 | [`cve-submission/mc-2026-02-secondary.md`](cve-submission/mc-2026-02-secondary.md) | HTTP finding, kept out of the CVE request |
+| [`poc/lan_client_probe.sh`](poc/lan_client_probe.sh) | Probe to run from an independent physical LAN host |
 | [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md) | Attack narrative for a CNA |
 | [`cve-submission/attacker-cost.md`](cve-submission/attacker-cost.md) | Attacker cost breakdown |
 | [`cve-submission/range-verification.txt`](cve-submission/range-verification.txt) | Version and asset verification |
@@ -149,7 +150,7 @@ intermediate release was individually re-verified. Details: [`evidence/11-affect
 
 ## Status
 
-Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; MC-2026-02 is a separate, now runtime-proven secondary candidate. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
+Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02, which remains a separate, runtime-proven secondary candidate. Its one open test is an independent physical LAN client: run `poc/lan_client_probe.sh HOST_LAN_IP` from another device and capture the output plus the server `activity_log` row. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
 
 ## License
 

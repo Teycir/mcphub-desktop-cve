@@ -13,7 +13,7 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
 
 ## Finding 1 (primary) — committed updater private key
 
-- CWE-321; CVSS 3.1 7.5 `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`
+- CWE-321; CVSS 3.1 7.5 (provisional) `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`
 - `src-tauri/updater/mcphub.key` (349 bytes, sha256 `010036f976…d0c63f`) is a
   tracked Tauri/minisign private key; README: committed on purpose, empty
   password; `release.yml` sets `TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""`.
@@ -23,7 +23,7 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
 
 ## Finding 2 — unauthenticated HTTP/MCP gateway when exposed
 
-- CWE-306 / CWE-1188; CVSS 3.1 8.8 on a LAN (9.8 if routed); runtime-proven
+- CWE-306 / CWE-1188; CVSS 3.1 8.8 on a LAN (9.8 if routed, provisional); runtime-proven; independent physical LAN client not yet tested
   `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`
 - `exposeHttp` enabled → bind `0.0.0.0:23333`; `enableBearerAuth=false` and
   `oauthServer.enabled=false` → `check_bearer_auth` returns `Ok(None)` on
