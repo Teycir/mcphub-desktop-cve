@@ -132,16 +132,19 @@ downgrade rules; those remain out of scope.
 
 ### 2.8 Why documented intent does not neutralise the finding
 
-Upstream documents the key as public on purpose. That is relevant to triage, but it does not remove the
-vulnerability: Tauri's updater signature exists to establish **publisher authenticity**, including protection against
-compromise of the update distribution infrastructure (release host, CI, mirror, GitHub release access) —
-only the vendor can produce a bundle the client accepts. A private key that anyone can read makes that guarantee vacuous.
-After the design choice, a valid signature proves only that *someone with repository access* signed the
-bundle, which is exactly what an attacker has. Users cannot consent to a guarantee the design removes,
-and the documentation does not warn that update authenticity is no longer provided.
+Upstream documents the key as public on purpose, and is explicit that this is a trade-off: the updater
+README says the private key is public "because this is an open-source project" and that "signatures are
+primarily used to verify integrity, not security" (`签名主要用于验证完整性，而不是安全性`). This report does
+not claim the behaviour is undocumented.
 
-This is why the issue is not "an intentional configuration" but a broken security property (CWE-321), and
-why remediation requires key rotation and secret storage, not a documentation change.
+That documentation is a triage factor, not a mitigation. Tauri's own updater documentation states that the
+signature exists "to verify that the update is from a trusted source. This cannot be disabled", and instructs
+maintainers never to share the private key. The application enforces that signature before installing
+(`AboutDialog.tsx`). So the project's disclaimer accurately describes what it has given up: anyone can
+produce a bundle the application treats as authentic, and users cannot tell it apart from a maintainer's.
+The signature still gates code execution; it simply no longer authenticates the publisher. That is a broken
+security property (CWE-321) rather than a documented mitigation, and whether the documented intent defeats
+CVE assignment is a CNA judgement. This report records that risk rather than assuming acceptance.
 
 ### 2.9 Remediation
 

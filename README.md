@@ -144,6 +144,10 @@ intermediate release was individually re-verified. Details: [`evidence/11-affect
 
 ## Limitations (read before citing)
 
+- **CVE acceptance for MC-2026-01 is not certain.** Upstream's `src-tauri/updater/README.md` documents the
+  public key as intentional and says signatures are for integrity, not security. Report §2.8 quotes that and
+  argues the remaining security consequence using Tauri's own updater documentation; a CNA may still treat
+  the documented intent as decisive.
 - **MC-2026-02 is runtime-proven, but only after the operator enables HTTP exposure.** On a cold first run the official v26.11.25 Linux build aborts during migration v2→v3 (an `sqlx` row-index panic); restarting on the same database resumes migrations to v47. With `exposeHttp=true` and a seeded stdio server, the listener on `0.0.0.0:23333` served every request below without an `Authorization` header (a separate Docker network namespace at `172.17.0.2` reached the host LAN address `192.168.1.100`; a true second physical device remains untested). Details: [`evidence/12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt); the first-run abort is recorded in [`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt).
 - **The exposure still requires the operator to enable HTTP** (`exposeHttp`). Fresh installs migrate `exposeHttp=false`, so the server does not autostart. It applies once the toggle is switched on (the documented way to serve remote MCP clients) and on upgrades where `expose_http` was already 1.
 - MC-2026-01's impact requires the attacker to get the forged update accepted (see [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md)); no claim is made that this was achieved on a victim machine.

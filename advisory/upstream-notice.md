@@ -10,9 +10,12 @@ tracked private key with an empty passphrase; `release.yml` uses it to sign
 updates, and its keyid (`9cadccb9c9881edc`) matches the public key in
 `tauri.conf.json` and the live `latest.json`. I signed a test payload with the
 committed key and verified it against your shipped public key (Ed25519 PASS).
-Anyone can mint an update your app will accept. Please rotate the key, move it
-to CI secrets, and treat the current key as compromised (it is in public
-history).
+Anyone can mint an update your app will accept. I have read the README note that
+this is intentional and that signatures are for integrity rather than security;
+my concern is that Tauri still enforces this signature as the only trust decision
+before installation, so a user cannot distinguish your update from one signed with
+the public key. Please rotate the key, move it to CI secrets, and treat the current
+key as compromised (it is in public history).
 
 **2. HTTP gateway without authentication.** With `exposeHttp` enabled the
 service binds `0.0.0.0:23333` while `routing.skipAuth` defaults to true and

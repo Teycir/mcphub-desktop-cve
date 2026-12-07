@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the package: required files present, SHA256SUMS matches, no stray key.
+# Verify the package: required files present, SHA256SUMS matches, no private key material.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,6 +30,14 @@ if ( cd upstream-snapshot && sha256sum -c SHA256SUMS >/dev/null 2>&1 ); then
   echo "upstream snapshot: OK"
 else
   echo "upstream snapshot: FAIL"; fail=1
+fi
+
+keyhits=$(grep -rIl --exclude-dir=.git --exclude='check-archive.sh' \
+  -e 'BEGIN [A-Z ]*PRIVATE KEY' -e 'dW50cnVzdGVkIGNvbW1lbnQ6IHJzaWduIGVuY3J5cHRlZCBzZWNyZXQga2V5' . || true)
+if [ -n "$keyhits" ]; then
+  echo "PRIVATE KEY MATERIAL PRESENT:"; echo "$keyhits"; fail=1
+else
+  echo "private key scan: OK (no key material)"
 fi
 
 if grep -q 'WROTE 42 bytes to /tmp/mcphub-remote-proof.txt' evidence/13-remote-client.txt; then
