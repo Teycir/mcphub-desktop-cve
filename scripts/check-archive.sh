@@ -9,6 +9,9 @@ for f in README.md report.md INDEX.md SECURITY.md PRIORITY.md CVE-SUBMISSION.md 
          cve-submission/attack-path-simple.md cve-submission/attacker-cost.md \
          cve-submission/range-verification.txt evidence/01-committed-key.txt \
          evidence/02-signature-forgery.txt evidence/04-http-surface-source.txt \
+         evidence/09-updater-bundle.txt evidence/10-novelty-expanded.txt \
+         evidence/11-affected-versions.txt poc/updater_bundle_test.sh \
+         upstream-snapshot/COMMIT.txt upstream-snapshot/SHA256SUMS \
          poc/verify_committed_key.sh poc/http_exposure_probe.sh poc/payload.bin \
          submission/vulncheck/details.md SHA256SUMS; do
   if [ ! -f "$f" ]; then echo "MISSING $f"; fail=1; fi
@@ -20,6 +23,18 @@ if [ -f SHA256SUMS ]; then
   else
     echo "SHA256SUMS: FAIL"; grep -v ': OK$' /tmp/check-archive.log || true; fail=1
   fi
+fi
+
+if ( cd upstream-snapshot && sha256sum -c SHA256SUMS >/dev/null 2>&1 ); then
+  echo "upstream snapshot: OK"
+else
+  echo "upstream snapshot: FAIL"; fail=1
+fi
+
+if grep -q 'bundle signature accepted by configured pubkey: PASS' evidence/09-updater-bundle.txt; then
+  echo "bundle acceptance evidence: OK"
+else
+  echo "bundle acceptance evidence: MISSING"; fail=1
 fi
 
 if grep -q '9cadccb9c9881edc' evidence/02-signature-forgery.txt; then

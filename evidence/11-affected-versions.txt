@@ -11,7 +11,7 @@ Source HEAD checked: c0466b42179c0dd5de69dd374f5d1a6dcb938823 (same blob)
 Fixed version: none known as of 2026-12-07
 
 Releases checked without the key: v1.0.16 is a tag with no GitHub release (404).
-All 21 published releases from v1.0.18002 onward carry the key.
+No published release predates v1.0.18002. Later releases were not each re-queried; only the first and latest were verified individually.
 
 Caveat: presence was verified at the first and latest release tags and at HEAD;
 not every intermediate release was individually re-verified.
