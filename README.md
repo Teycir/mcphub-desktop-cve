@@ -114,19 +114,18 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 ## Timeline (UTC)
 
 | Time | Event |
-|------|-------|
-| 2026-06-17 / 2026-06-18 | Initial commits add `src-tauri/updater/mcphub.key` to the public repository |
-| 2026-11-30 | Release `v26.11.25` shipped; its updater artifacts and live `latest.json` use keyid `9cadccb9c9881edc` |
-| 2026-12-02 | Source reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (app 26.12.1) |
 | 2026-12-07T18:24Z | Official Linux `.deb` (v26.11.25) downloaded for a runtime test |
 | 2026-12-07T18:29Z | Headless run: fresh-DB migration v2→v3 aborts (`sqlx` panic); no listener on 23333 |
 | 2026-12-07T18:30Z | Forgery generated and verified: keyid match, live-manifest match, Ed25519 PASS |
 | 2026-12-07T18:34Z | Source evidence captured (bind, auth gates, defaults, release manifests) |
 | 2026-12-07T18:36Z | Novelty check: 0 upstream advisories, 0 CVE mentions in issues |
 | 2026-12-07T18:40Z | `v1.0` published: https://github.com/Teycir/mcphub-desktop-cve |
-| 2026-12-07T19:11Z | Remote-client proof: container `172.17.0.2` invokes a tool with no credentials |
-| 2026-12-07T19:02Z | Runtime proof: official v26.11.25 serves unauthenticated `/servers`, `/rest` tool list, tool call and `/mcp` initialize on `0.0.0.0:23333` |
 | 2026-12-07T18:43Z | `v1.1` re-verification: corrected bearer/`skipAuth` path, line anchors, panic transcript |
+| 2026-12-07T19:02Z | Runtime proof: official v26.11.25 serves unauthenticated `/servers`, `/rest` tool list, tool call and `/mcp` initialize on `0.0.0.0:23333` |
+| 2026-12-07T19:11Z | Remote-client proof: container `172.17.0.2` invokes a tool with no credentials |
+| 2026-06-17 / 2026-06-18 | Initial commits add `src-tauri/updater/mcphub.key` to the public repository |
+| 2026-11-30 | Release `v26.11.25` shipped; its updater artifacts and live `latest.json` use keyid `9cadccb9c9881edc` |
+| 2026-12-02 | Source reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (app 26.12.1) |
 | pending | Maintainer notice, CVE request and VulnCheck submission |
 
 ## Affected versions

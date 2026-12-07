@@ -4,7 +4,7 @@
 - Reviewed commit: `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (2026-12-02), app version 26.12.1
 - Latest public release at review time: **v26.11.25**
 - Review date: 2026-12-07
-- Findings: MC-2026-01 (CWE-321, proven), MC-2026-02 (CWE-306/1188, source-confirmed), MC-2026-03 (informational)
+- Findings: MC-2026-01 (CWE-321, proven), MC-2026-02 (CWE-306/1188, runtime-proven), MC-2026-03 (informational)
 
 ---
 
@@ -198,7 +198,7 @@ No token, session, or login is involved.
 - The README advertises bearer-key auth and describes external-client use, but does not document an
   unauthenticated exposed mode (`evidence/14-novelty-02.txt`).
 
-### 3.5 CVSS 3.1 (provisional)
+### 3.5 CVSS 3.1
 
 `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High** on a LAN, confirmed at runtime; If the listener is reachable through a
 routed path (port forward, VPN, public cloud host), the metric becomes `AV:N` and the score is **9.8**.
@@ -240,9 +240,9 @@ Unauthenticated requests, no `Authorization` header, sent to the host's LAN addr
 | `POST /rest/poc-fs/call` | `WROTE 49 bytes to /tmp/mcphub-unauth-proof.txt`; file content verified, sha256 `82b31873…d910a` |
 | `POST /mcp` `initialize` | `serverInfo: {"name":"mcphub-desktop","version":"26.11.25"}` |
 
-Requests originated on the same machine but were sent to its non-loopback LAN address (`192.168.1.100`),
-so they traversed the network stack rather than loopback; no second physical host was used. The listener is
-bound to `0.0.0.0`, so any reachable peer would receive the same service.
+These first requests were sent from the same machine to its non-loopback LAN address; §5.1 repeats the
+probe from a separate network namespace. The listener is bound to `0.0.0.0`, so any reachable peer receives
+the same service; a second physical device was not available.
 
 ### 5.1 Remote client
 
