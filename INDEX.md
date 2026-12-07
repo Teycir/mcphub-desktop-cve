@@ -12,6 +12,7 @@
 | `advisory/upstream-notice.md` | Notice text for the maintainer |
 | `disclosure/contact-log.md` | Who was contacted, when, through which channel |
 | `disclosure/timeline.md` | Chronological disclosure record |
+| `cve-submission/mc-2026-02-secondary.md` | HTTP finding kept separate from the CVE request |
 | `cve-submission/attack-path-simple.md` | Attack narrative for a CNA |
 | `cve-submission/attacker-cost.md` | What the attacker needs and spends |
 | `cve-submission/range-verification.txt` | Version/asset verification |

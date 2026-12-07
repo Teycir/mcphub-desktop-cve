@@ -36,7 +36,7 @@ cat src-tauri/updater/README.md             # "private key ... committed to the 
 grep -n TAURI_SIGNING_PRIVATE_KEY .github/workflows/release.yml
 ```
 
-Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) (demands no secret — the key is in the repo). Bundle-acceptance test: [`poc/updater_bundle_test.sh`](poc/updater_bundle_test.sh) signs a harmless text bundle and verifies it against the configured updater key.
+Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) (demands no secret — the key is in the repo). Bundle-acceptance test: [`poc/updater_bundle_test.sh`](poc/updater_bundle_test.sh) signs a harmless text bundle and verifies it with an independent implementation of the same minisign check the updater uses — cryptographic acceptance, not an executed application install.
 
 ## Index
 
@@ -86,6 +86,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`advisory/upstream-notice.md`](advisory/upstream-notice.md) | Notice text for the maintainer |
 | [`disclosure/contact-log.md`](disclosure/contact-log.md) | Who was contacted, when, through which channel |
 | [`disclosure/timeline.md`](disclosure/timeline.md) | Chronological disclosure record |
+| [`cve-submission/mc-2026-02-secondary.md`](cve-submission/mc-2026-02-secondary.md) | HTTP finding, kept out of the CVE request |
 | [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md) | Attack narrative for a CNA |
 | [`cve-submission/attacker-cost.md`](cve-submission/attacker-cost.md) | Attacker cost breakdown |
 | [`cve-submission/range-verification.txt`](cve-submission/range-verification.txt) | Version and asset verification |
@@ -112,7 +113,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | Time | Event |
 |------|-------|
 | 2026-06-17 / 2026-06-18 | Initial commits add `src-tauri/updater/mcphub.key` to the public repository |
-| 2026-11-25 | Release `v26.11.25` shipped; its updater artifacts and live `latest.json` use keyid `9cadccb9c9881edc` |
+| 2026-11-30 | Release `v26.11.25` shipped; its updater artifacts and live `latest.json` use keyid `9cadccb9c9881edc` |
 | 2026-12-02 | Source reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (app 26.12.1) |
 | 2026-12-07T18:24Z | Official Linux `.deb` (v26.11.25) downloaded for a runtime test |
 | 2026-12-07T18:29Z | Headless run: fresh-DB migration v2→v3 aborts (`sqlx` panic); no listener on 23333 |
@@ -144,7 +145,7 @@ intermediate release was individually re-verified. Details: [`evidence/11-affect
 
 ## Status
 
-Research and packaging: 2026-12-07. No advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0). VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
+Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; MC-2026-02 is a separate secondary candidate. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
 
 ## License
 

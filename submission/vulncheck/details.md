@@ -35,5 +35,5 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
 
 ## Ask
 
-CVE ID(s) for finding 1 (and finding 2 if the CNA accepts the configuration
-precondition). Package: https://github.com/Teycir/mcphub-desktop-cve
+A CVE ID for finding 1 (MC-2026-01) as a standalone submission. Finding 2 is a
+separate secondary candidate and is not part of this request. Package: https://github.com/Teycir/mcphub-desktop-cve

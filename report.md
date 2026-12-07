@@ -101,7 +101,7 @@ An attacker can sign an arbitrary update bundle. When the application's updater 
 - UI:R: the user confirms installing the update in the app.
 - No privileges needed: the private key is readable by anyone.
 
-If delivery is achieved without user interaction in some deployment, the vector becomes `UI:N` → 8.1.
+UI:R is supported by the code: `installAppUpdate` has exactly one caller, `AboutDialog.tsx:184` (`handleInstallUpdate`, the dialog's action button) — updates are not installed at startup. If a deployment adds silent installation, `UI:N` → 8.1 would apply.
 
 ### 2.7 Bundle acceptance test
 
@@ -111,8 +111,10 @@ Possessing the production key and producing a signature the application accepts 
 1. builds a text-only `mcphub-test.app.tar.gz` (no code, no installer);
 2. signs it with the committed key and an empty password;
 3. builds a `latest.json` entry with `version`, `notes`, `pub_date`, `platforms`, `signature`, `url`;
-4. verifies the signature exactly as `tauri-plugin-updater` does — minisign `ED` layout, keyid must
-   equal the keyid in `tauri.conf.json`, Ed25519 over BLAKE2b-512 of the bundle.
+4. verifies the signature with an independent implementation of the check the updater performs —
+   minisign `ED` layout, keyid equal to `tauri.conf.json`, Ed25519 over BLAKE2b-512 of the bundle.
+   This is **cryptographic acceptance by the configured public key**, not execution of the installed
+   Tauri updater or its full manifest-processing/installation pipeline.
 
 Captured result (`evidence/09-updater-bundle.txt`):
 
@@ -124,8 +126,9 @@ keyid matches   : True
 bundle signature accepted by configured pubkey: PASS
 ```
 
-This demonstrates signature acceptance by the configured key. It does **not** install anything, and it
-does not test platform installer execution or downgrade rules; those remain out of scope.
+This demonstrates signature acceptance by the configured key using an independent verifier. It does
+**not** run the application's updater code, install anything, or test platform installer execution or
+downgrade rules; those remain out of scope.
 
 ### 2.8 Remediation
 
@@ -240,6 +243,8 @@ The abort itself is worth reporting separately to the maintainer: a fresh instal
   with an empty passphrase that CI uses to sign releases.
 - `samanhappy/mcphub` is a different product; its CVEs (CVE-2025-13822, CVE-2026-79746, GHSA-vc28-27px-x492)
   do not apply here.
+- The search covers public advisories and issues; it cannot prove the absence of a private or
+  unindexed advisory.
 - Full record: `evidence/10-novelty-expanded.txt`.
 
 ## 8. References
