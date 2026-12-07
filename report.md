@@ -1,0 +1,204 @@
+# MCPHub Desktop — Technical Report
+
+- Product: MCPHub Desktop (`skrstop/MCPHub-Desktop`), Tauri 2 desktop application (Rust backend, React frontend)
+- Reviewed commit: `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (2026-12-02), app version 26.12.1
+- Latest public release at review time: **v26.11.25**
+- Review date: 2026-12-07
+- Findings: MC-2026-01 (CWE-321, proven), MC-2026-02 (CWE-306/1188, source-confirmed), MC-2026-03 (informational)
+
+---
+
+## 1. Executive summary
+
+MCPHub Desktop is a local manager for Model Context Protocol servers. It ships an updater and an optional HTTP gateway. Two security-relevant design decisions stand out:
+
+1. **The Tauri updater signing private key is a tracked file in the public repository**, is documented as intentionally committed, has an **empty passphrase**, and is used by the release workflow to sign every macOS/Windows update. The corresponding public key is the one embedded in the application. A signature made with the committed key was verified against that public key; the keyid (`9cadccb9c9881edc`) also matches the signatures in the **live** update manifest for v26.11.25. Anyone with repository access can therefore mint an update the client treats as authentic.
+2. **The optional HTTP/MCP gateway has no authentication in its default configuration.** When `exposeHttp` is enabled, the service binds `0.0.0.0:23333`; `skipAuth` defaults to `true` and bearer authentication defaults to `false`, so `check_bearer_auth` returns "no key required" and the management gate admits the request. Any host that can reach the port can enumerate and invoke the user's configured MCP tools — which typically include filesystem and shell servers — without a token.
+
+Finding 1 is proven end-to-end at the cryptographic level. Finding 2 is established from source and configuration defaults, but the official Linux build could not be driven to the listening state in this environment (see §5).
+
+---
+
+## 2. Finding MC-2026-01 — committed updater signing key (CWE-321)
+
+### 2.1 What is in the repository
+
+```
+src-tauri/updater/
+├── mcphub.key         349 bytes, private signing key (committed)
+├── mcphub.key.pub     153 bytes, public key (committed)
+├── latest.json        update manifest template
+└── README.md          6.7 KB
+```
+
+SHA-256:
+
+| File | SHA-256 |
+|------|---------|
+| `src-tauri/updater/mcphub.key` | `010036f9764da9c9d52fa8ca52a91e690565c07e0bf6bf719b15115c27d0c63f` |
+| `src-tauri/updater/mcphub.key.pub` | `6642edcb48ea5470347dbb01565861d3e5f54abfda518f41b8bae69a8375da2e` |
+| `src-tauri/tauri.conf.json` | `9061730fbfcfed7f48eeaff0830a630e5654832088f8ffea95941b5ed46fea45` |
+
+The repository's own `README.md` states (translated):
+
+> Private key (`mcphub.key`): used to sign update packages, **already committed to the repository (open-source project)**
+> Certificate password: **none (empty password, CI uses it directly)**
+
+`AGENTS.md` repeats the design: *"签名密钥直接明文存仓库（开源项目，不用 GitHub Secrets）"* — the signing key is stored in plaintext in the repository, deliberately, instead of using GitHub Secrets.
+
+### 2.2 How releases are signed
+
+`.github/workflows/release.yml` (fetched from the API because the review checkout is sparse):
+
+- line 362: `KEY_FILE="src-tauri/updater/mcphub.key"`
+- line 483: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""`
+
+The workflow reads the key out of the checkout, decodes it, and exports it as `TAURI_SIGNING_PRIVATE_KEY`; Tauri CLI then signs each updater artifact. The private key is therefore not a build-time secret at all — it is public input.
+
+### 2.3 Proof that the committed key is the production key
+
+`poc/verify_committed_key.sh` performs the whole chain. Captured run (`evidence/02-signature-forgery.txt`, 2026-12-07T18:3xZ):
+
+```
+committed-key signature keyid : 9cadccb9c9881edc
+tauri.conf.json pubkey keyid  : 9cadccb9c9881edc
+keyids match                  : True
+live latest.json keyids       : 9cadccb9c9881edc
+live releases use this key    : True
+Ed25519 verify over BLAKE2b-512: PASS
+```
+
+Method: `npx @tauri-apps/cli@2 signer sign` with `TAURI_SIGNING_PRIVATE_KEY="$(cat src-tauri/updater/mcphub.key)"` and an empty password produced a signature over a test payload; the signature was decoded (minisign layout `ED || keyid[8] || sig[64]`), its keyid compared with the public key embedded in `tauri.conf.json`, and the Ed25519 signature verified over BLAKE2b-512 of the payload with the shipped public key. The live `latest.json` for v26.11.25 uses the same keyid on all four platforms.
+
+### 2.4 Exposure window
+
+| Ref | Key present | Note |
+|-----|-------------|------|
+| commit `60783bd5b6` | 2026-06-18 | "init" |
+| commit `d6c15efaff` | 2026-06-17 | "init" |
+| release `v26.11.25` | yes | blob `d32c9f290a8996972332a39828b705451a80dc09`, 349 bytes |
+| source HEAD `c0466b4` | yes | same blob |
+
+The key has been public since the repository's first commits and every release signed with it (macOS/Windows updater artifacts) inherits the exposure.
+
+### 2.5 Impact
+
+An attacker can sign an arbitrary update bundle. When the application's updater downloads an update, Tauri verifies the signature with the embedded public key — a forged bundle signed with the committed key passes that check. Consequences depend on delivery:
+
+- **Update-channel compromise / mirror or account takeover:** replace `latest.json` or the release asset (GitHub account compromise, DNS/CDN or mirror control, or a malicious fork users are pointed at) → code execution with the user's privileges on next update.
+- **Local privilege boundary:** any local process able to write to the update download path or to the manifest cache can stage the signed bundle.
+- The key cannot be revoked by the vendor without shipping a new public key, and every already-installed version trusts it.
+
+### 2.6 CVSS 3.1
+
+`AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` = **7.5 High**
+
+- AC:H: the attacker must get the signed manifest/bundle delivered to the victim's updater.
+- UI:R: the user confirms installing the update in the app.
+- No privileges needed: the private key is readable by anyone.
+
+If delivery is achieved without user interaction in some deployment, the vector becomes `UI:N` → 8.1.
+
+### 2.7 Remediation
+
+1. **Rotate immediately.** Generate a new updater keypair offline; never commit the private key. Publish the new public key in a release; keep the old key only to verify historical artifacts, and document the rotation.
+2. Store the private key in CI secrets (or an HSM/signing service), with a non-empty passphrase.
+3. Remove `mcphub.key` from the repository and from the working tree; purge it from history before relying on secrecy (history rewrite + force-push, or treat the key as permanently burned).
+4. Add a release check that fails if any file matching `*.key` (other than the public key) is tracked, and enable secret scanning with push protection.
+5. Consider requiring signed app versions (`requireSignedVersion`) so an old signed bundle cannot be replayed as a downgrade.
+
+---
+
+## 3. Finding MC-2026-02 — unauthenticated MCP gateway when HTTP exposure is on (CWE-306 / CWE-1188)
+
+### 3.1 Configuration defaults
+
+- `system_config.expose_http INTEGER DEFAULT 0` (`src-tauri/migrations/0001_initial.sql:45`), imported into the JSON config as `exposeHttp: false` by `migrate_v3` (`src-tauri/src/db/migration.rs:1129`). **Fresh installs therefore do not start the server.**
+- `routing.skipAuth` defaults to true. `migrations/0005_default_skip_auth.sql` and `commands/auth.rs:24-27` (`is_skip_auth_enabled()` → `unwrap_or(true)`); `http_server.rs:1754-1763` repeats the fallback with the comment that default deployments never write `routing.skipAuth`.
+- `routing.enableBearerAuth` defaults to false (`http_server.rs:448-454`).
+- `oauthServer.enabled` defaults to false (`http_server.rs:455-459`).
+
+Once `exposeHttp` is switched on (Settings → HTTP service, a supported feature for serving remote MCP clients), the config still lacks authentication.
+
+### 3.2 Bind and authentication path
+
+- Listener: `TcpListener::bind(("0.0.0.0", port))` (`http_server.rs:4478`); address assembly at `:4503`; startup message at `:4580` advertises `http://0.0.0.0:{port}`. Default port 23333 (`:4842`).
+- `check_bearer_auth_at` (`:446-459`): if both bearer auth and OAuth are disabled, returns `Ok(None)` — i.e. "authenticated as anonymous".
+- `hub_admin_gate` (`:1748-1768`): if bearer/OAuth is active, requires a key; otherwise reads `routing.skipAuth` (default **true**) and returns `Ok(None)` — the management routes are then open.
+- The source comments themselves describe the design: *"The hub binds 0.0.0.0 and serves LAN/remote MCP clients (bearer keys …)"* (`:3427`). The security control is the bearer key — which is off by default.
+
+No Origin/Host allow-list or CSRF check was found on the REST routes; the gateway is meant to be called by non-browser clients.
+
+### 3.3 What an unauthenticated peer gets
+
+With a filesystem/shell MCP server configured (the normal use of this app), an unauthenticated host on the same network can:
+
+- `GET /servers` — enumerate configured servers (name, connected, tool_count).
+- `GET /rest/{server}/tools` — list tools and schemas.
+- `POST /rest/{server}/call` — invoke a tool; a filesystem server yields arbitrary file read/write, a shell server yields command execution as the desktop user.
+- `/mcp` and `/mcp/{server}` — the same capability over MCP JSON-RPC.
+
+No token, session, or login is involved.
+
+### 3.4 Who is exposed
+
+- Users who enable HTTP exposure (documented feature; the UI presents a port, not an auth requirement).
+- Installations upgraded from a build where `expose_http` was already 1: `migrate_v3` preserves the value, while `skipAuth` defaults to true and bearer auth to false — so an upgrade can leave an open listener.
+- `skipAuth` is also the single-user desktop default; it is not a remote-auth mode.
+
+### 3.5 CVSS 3.1 (provisional)
+
+`AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High**
+
+Adjust down if the CNA treats "operator enabled HTTP exposure" as a mitigating precondition (the server is off by default). The vector describes the post-enable state, which is the state the feature exists for.
+
+### 3.6 Remediation
+
+1. When `exposeHttp` is enabled, **force authentication**: require at least one bearer key or OAuth, or refuse to start and explain why.
+2. Do not apply desktop `skipAuth` to a network listener; scope it to the local UI/IPC.
+3. Bind `127.0.0.1` by default and require an explicit, warned opt-in for `0.0.0.0`.
+4. Warn in the UI when enabling exposure without a bearer key, and log the listening address and auth mode at startup.
+
+---
+
+## 4. Finding MC-2026-03 — default admin credentials (informational)
+
+`services/user_service.rs:607-628` seeds `admin` / `admin` and logs it; `frontend/src/pages/LoginPage.tsx:303` displays "默认账户: admin，密码: admin" and pre-fills both fields. This is local-UI only (the HTTP surface has no login endpoint), so it is not a remote vector, but it makes the "authenticate the desktop UI" control nominal until the password is changed. Recommend a forced password change or per-install random credential.
+
+---
+
+## 5. Runtime attempt and limitation
+
+Attempted: run the official v26.11.25 Linux build headless to capture an unauthenticated request.
+
+- Asset: `mcphub-desktop-linux-x64.deb`, sha256 `bc3c3912bc14ece76470360e2902c31c7228d734e2a5659dd43cc15eac180fce`.
+- Extracted with `dpkg-deb -x`; run under `xvfb-run` with isolated `HOME`/`XDG_*`.
+- Result: the app aborted during first-run migration **v2 → v3** with
+  `panicked at sqlx-sqlite-0.9.0/src/row.rs:43: index out of bounds: the len is 9 but the index is 9`
+  (`mcphub_lib::install_crash_hook` backtrace). The database reached `schema_version` v2 only; `config_json` was `NULL`; no users existed; **no listener on 23333 was created**.
+- Two runs (with and without `dbus-run-session`) produced the same abort.
+
+Consequently MC-2026-02 is reported as **source-confirmed, not runtime-proven**. A reviewer with a working desktop session can validate it by enabling HTTP exposure, adding a filesystem MCP server, and running `poc/http_exposure_probe.sh <host> 23333 <server>` from a second machine.
+
+The abort itself is worth reporting separately to the maintainer: a fresh install of the published build crashed in this environment before completing migrations. It may be environment-specific (sqlx statement metadata vs. `ALTER TABLE`), so it is not claimed as a universal defect.
+
+---
+
+## 6. Timeline
+
+| UTC | Event |
+|-----|-------|
+| 2026-12-07T18:30Z | Key forgery re-run and verified (keyid match, live manifest, Ed25519 PASS) |
+| 2026-12-07T18:29Z | Official Linux build run headless; migration abort, no listener |
+| 2026-12-07T18:34Z | Source evidence captured (bind, gates, defaults, release manifests) |
+| 2026-12-07T18:3xZ | Novelty check: 0 advisories, 0 CVE issues upstream |
+
+## 7. References
+
+- Repository: https://github.com/skrstop/MCPHub-Desktop
+- Release: https://github.com/skrstop/MCPHub-Desktop/releases/tag/v26.11.25
+- Live manifest: https://github.com/skrstop/MCPHub-Desktop/releases/latest/download/latest.json
+- Tauri updater signing: https://v2.tauri.app/plugin/updater/
+- CWE-321: Use of Hard-coded Cryptographic Key
+- CWE-306: Missing Authentication for Critical Function
+- CWE-1188: Initialization of a Resource with an Insecure Default

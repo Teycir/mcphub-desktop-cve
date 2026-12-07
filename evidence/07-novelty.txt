@@ -1,0 +1,13 @@
+# 07 - Novelty check
+# Captured: 2026-12-07T18:36Z UTC
+
+$ gh api repos/skrstop/MCPHub-Desktop/security-advisories --jq 'length'
+0
+
+$ gh api "search/issues?q=repo:skrstop/MCPHub-Desktop+CVE" --jq '.total_count'
+0
+
+Web search (2026-12-07): existing MCPHub CVEs concern the unrelated
+samanhappy/mcphub server project (e.g. CVE-2025-13822, CVE-2026-79746,
+GHSA-vc28-27px-x492). No CVE or advisory was found for skrstop/MCPHub-Desktop,
+and no advisory covers a committed Tauri updater key in this project.

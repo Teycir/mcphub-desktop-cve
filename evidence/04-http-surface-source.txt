@@ -1,0 +1,155 @@
+# 04 - HTTP/MCP surface: bind, auth gates, defaults (source review)
+# Captured: 2026-12-07T18:34:32Z UTC
+# Source: skrstop/MCPHub-Desktop @ c0466b42179c0dd5de69dd374f5d1a6dcb938823 (app version 26.12.1)
+
+$ rg -n "0.0.0.0|23333|expose_http|exposeHttp" src-tauri/src/services/http_server.rs
+3:/// When `system_config.expose_http = true`, this service starts an HTTP server on the
+4:/// configured port (default 23333). External clients can connect via SSE or Streamable HTTP
+1676:        .unwrap_or_else(|| "http://localhost:23333".to_string());
+1711:        .unwrap_or_else(|| "http://localhost:23333".to_string())
+2651:    format!("http://localhost:{}", if port > 0 { port } else { 23333 })
+3427:    // The hub binds 0.0.0.0 and serves LAN/remote MCP clients (bearer keys
+4478:            match tokio::net::TcpListener::bind(("0.0.0.0", port)).await {
+4503:    let addr: SocketAddr = format!("0.0.0.0:{}", port).parse()?;
+4526:    // Explicit loopback bind (macOS only): the wildcard 0.0.0.0 bind leaves the
+4556:                            "Failed to bind loopback 127.0.0.1:{} while 0.0.0.0:{} succeeded — another process is squatting on the local address. Local clients would be hijacked; refusing to start exposed. ({e})",
+4580:    let http_msg = format!("MCPHub HTTP server listening on http://0.0.0.0:{}{} (body limit: {} bytes, trust_proxy: {})", port, if loopback_listener.is_some() { " + http://127.0.0.1:".to_string() + &port.to_string() } else { String::new() }, body_limit_bytes, trust_proxy);
+4585:    // Firewall even though the bind succeeded (loopback works, 0.0.0.0 inbound
+4611:    // 0.0.0.0 bind still succeeds, so there is no bind error, but every
+4830:/// Called at startup — reads system_config and starts the server if exposeHttp is enabled.
+4835:                .get("exposeHttp")
+4842:                    .unwrap_or(23333);
+4878:/// Called after update_system_config — starts if exposeHttp=true, stops if false.
+4883:                .get("exposeHttp")
+4890:                    .unwrap_or(23333);
+
+$ sed -n "446,462p" src-tauri/src/services/http_server.rs
+    let enabled = config
+        .get("routing")
+        // UI saves under routing.enableBearerAuth; legacy path: bearerKeyEnabled
+        .and_then(|r| r.get("enableBearerAuth"))
+        .and_then(|v| v.as_bool())
+        .or_else(|| config.get("bearerKeyEnabled").and_then(|v| v.as_bool()))
+        .unwrap_or(false);
+    let oauth_enabled = config
+        .get("oauthServer")
+        .and_then(|o| o.get("enabled"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    if !enabled && !oauth_enabled {
+        return Ok(None);
+    }
+
+    // Use the configured header name (defaults to "authorization")
+
+$ sed -n "1748,1768p" src-tauri/src/services/http_server.rs   # hub_admin_gate
+        // a valid key (or provider token) is required, mirroring /rest and /api.
+        return match check_bearer_auth(headers).await {
+            Ok(key) => Ok(key),
+            Err(resp) => Err(resp),
+        };
+    }
+    let skip_auth = config
+        .get("routing")
+        .and_then(|r| r.get("skipAuth"))
+        // Default deployments never WRITE routing.skipAuth (auth.rs and
+        // get_public_config both default true) — the fallback must match or
+        // the management routes 401 for every default guest deployment.
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    if skip_auth {
+        Ok(None)
+    } else {
+        Err((StatusCode::UNAUTHORIZED, Json(json!({"error": "admin session required"}))).into_response())
+    }
+}
+
+
+$ sed -n "4826,4848p" src-tauri/src/services/http_server.rs  # expose check before start
+    let guard = handle().lock().await;
+    guard.as_ref().map(|h| h.port)
+}
+
+/// Called at startup — reads system_config and starts the server if exposeHttp is enabled.
+pub async fn maybe_start() {
+    match config_service::get().await {
+        Ok(config) => {
+            let expose = config
+                .get("exposeHttp")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true);
+            if expose {
+                let raw_port = config
+                    .get("httpPort")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(23333);
+                // Validate instead of cast-truncating: 70000 as u16 = 4464
+                // silently binds a different port; 0 binds ephemeral while
+                // the status/UI would report port 0.
+                if raw_port == 0 || raw_port > 65535 {
+                    let msg = format!(
+                        "Invalid httpPort {} in config — must be 1-65535; HTTP server not started",
+
+$ rg -n "check_bearer_auth_at|Ok\\(None\\)|skip_auth|skipAuth" src-tauri/src/services/http_server.rs
+421:/// Returns `Ok(None)` when neither bearer auth nor the OAuth provider is
+426:    check_bearer_auth_at(headers, "").await
+431:pub(crate) async fn check_bearer_auth_at(
+459:        return Ok(None);
+527:            Ok(None) => {}
+747:/// command of the same name; gated on bearer auth + admin/skipAuth so it is
+755:    // Mirrors require_admin: skipAuth (guest mode) allows, otherwise deny —
+757:    // admin. fail-closed when the skipAuth flag cannot be read.
+758:    // is_skip_auth_enabled: fail-closed already (corrupt config => false).
+759:    let skip = crate::commands::auth::is_skip_auth_enabled().await;
+763:            Json(json!({ "error": "admin required (skipAuth disabled on HTTP surface)" })),
+1754:    let skip_auth = config
+1756:        .and_then(|r| r.get("skipAuth"))
+1757:        // Default deployments never WRITE routing.skipAuth (auth.rs and
+1762:    if skip_auth {
+1763:        Ok(None)
+1795:        Ok(None) => return (StatusCode::NOT_FOUND, Json(json!({"error": format!("Server '{server}' not found")}))).into_response(),
+2255:                Ok(None) => return token_error("invalid_grant", "unknown authorization code"),
+2306:                Ok(None) => token_error("invalid_grant", "unknown refresh token"),
+4077:    match check_bearer_auth_at(&headers, path).await {
+
+$ sed -n "20,30p" src-tauri/src/commands/auth.rs
+pub(crate) async fn is_skip_auth_enabled() -> bool {
+    // Use get_strict(): config_service::get() backs up corrupt JSON and returns
+    // Ok({}) — an auth-enabled deployment would silently flip to guest mode
+    // (skipAuth=true) on bit-rot, propping open every require_admin gate
+    // (round 15 review; mirrors http_server's hub_admin_gate). NULL config is
+    // still Ok({}) here, so fresh installs keep the default-true behavior.
+    match config_service::get_strict().await {
+        Ok(c) => c
+            .get("routing")
+            .and_then(|r| r.get("skipAuth"))
+            .and_then(|v| v.as_bool())
+
+$ cat src-tauri/migrations/0005_default_skip_auth.sql
+-- 桌面版默认开启免登录开关：对历史/全新数据库回填默认值。
+-- 仅在 routing.skipAuth 字段尚未显式设置时设置为 true，避免覆盖用户的显式选择。
+UPDATE system_config
+SET config_json = json_set(
+        COALESCE(config_json, '{}'),
+        '$.routing',
+        json_set(
+            COALESCE(json_extract(config_json, '$.routing'), json('{}')),
+            '$.skipAuth',
+            json('true')
+        )
+    )
+WHERE id = 1
+  AND json_extract(COALESCE(config_json, '{}'), '$.routing.skipAuth') IS NULL;
+
+
+$ rg -n "origin|Origin|Host" src-tauri/src/services/http_server.rs   (first 10)
+47:/// path (origin #1322 parity). Returns:
+48:/// - `Some("")` for the root metadata endpoint (resource = deployment origin);
+69:/// Path-aware variant (origin #1322 parity): MCP transport paths advertise
+101:    // www_auth embeds a client-influenced Host value — never let a bad header
+430:/// resource_metadata URL in 401 challenges (origin #1322 parity).
+540:    // Track 2 — bearer key. Expired keys fail auth (origin #1580: the
+557:/// 1-minute throttle for last-used writes (origin #1580
+703:/// group is referenced (by name or id) in the key's `excludedGroups`. Origin
+868:    // #1399: unified tool access policy (origin enforces it through the
+915:    // Tool existence + disabled-tool gate (origin #1178): tools disabled via

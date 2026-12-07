@@ -1,0 +1,3 @@
+010036f9764da9c9d52fa8ca52a91e690565c07e0bf6bf719b15115c27d0c63f  src-tauri/updater/mcphub.key
+6642edcb48ea5470347dbb01565861d3e5f54abfda518f41b8bae69a8375da2e  src-tauri/updater/mcphub.key.pub
+9061730fbfcfed7f48eeaff0830a630e5654832088f8ffea95941b5ed46fea45  src-tauri/tauri.conf.json

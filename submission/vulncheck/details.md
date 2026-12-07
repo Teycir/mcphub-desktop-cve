@@ -1,0 +1,39 @@
+# VulnCheck submission — MCPHub Desktop
+
+**Case:** not yet assigned
+**Submitted:** pending
+**Researcher:** Teycir
+**Date prepared:** 2026-12-07
+
+## Product
+
+MCPHub Desktop — https://github.com/skrstop/MCPHub-Desktop
+Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
+(v26.12.1) and release `v26.11.25`.
+
+## Finding 1 (primary) — committed updater private key
+
+- CWE-321; CVSS 3.1 7.5 `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H`
+- `src-tauri/updater/mcphub.key` (349 bytes, sha256 `010036f976…d0c63f`) is a
+  tracked Tauri/minisign private key; README: committed on purpose, empty
+  password; `release.yml` sets `TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""`.
+- The key signs; the shipped public key verifies. keyid `9cadccb9c9881edc`
+  matches `tauri.conf.json` and the live `latest.json` for v26.11.25.
+- Proof: `evidence/02-signature-forgery.txt` (Ed25519 over BLAKE2b-512 PASS).
+
+## Finding 2 — unauthenticated HTTP/MCP gateway when exposed
+
+- CWE-306 / CWE-1188; CVSS 3.1 8.8 provisional
+  `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`
+- `exposeHttp` enabled → bind `0.0.0.0:23333`; `skipAuth=true`,
+  `enableBearerAuth=false`; `check_bearer_auth` returns `Ok(None)`;
+  `hub_admin_gate` admits. `/servers`, `/rest/{server}/tools`,
+  `/rest/{server}/call` reachable without a token.
+- Evidence level: source-confirmed. The official Linux build aborted during
+  fresh-DB migration v2→v3 (sqlx panic) before any listener existed, so the
+  runtime capture is still outstanding.
+
+## Ask
+
+CVE ID(s) for finding 1 (and finding 2 if the CNA accepts the configuration
+precondition). Package: https://github.com/Teycir/mcphub-desktop-cve

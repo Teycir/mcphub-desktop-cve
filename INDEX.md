@@ -1,0 +1,33 @@
+# Index
+
+| File | Purpose |
+|------|---------|
+| `README.md` | Overview, findings table, quick verification, limitations |
+| `report.md` | Full technical report (both findings, code refs, CVSS, remediation) |
+| `CVE-SUBMISSION.md` | CVE request text ready for a CNA |
+| `SECURITY.md` | Package disclosure policy |
+| `PRIORITY.md` | Fix order for the maintainer |
+| `LICENSE` | MIT for this package |
+| `SHA256SUMS` | Hashes of every packaged file |
+| `advisory/upstream-notice.md` | Notice text for the maintainer |
+| `disclosure/contact-log.md` | Who was contacted, when, through which channel |
+| `disclosure/timeline.md` | Chronological disclosure record |
+| `cve-submission/attack-path-simple.md` | Attack narrative for a CNA |
+| `cve-submission/attacker-cost.md` | What the attacker needs and spends |
+| `cve-submission/range-verification.txt` | Version/asset verification |
+| `cve-submission/MANIFEST.txt` | Bundle manifest |
+| `evidence/01-committed-key.txt` | Key location, hashes, history, CI usage |
+| `evidence/02-signature-forgery.txt` | Forged signature, keyid match, Ed25519 PASS |
+| `evidence/03-release-artifacts.txt` | Release assets, live manifest, deb hash |
+| `evidence/04-http-surface-source.txt` | Bind, auth gates, defaults (code excerpts) |
+| `evidence/05-fresh-install-defaults.txt` | Migration defaults, admin seed, UI defaults |
+| `evidence/06-runtime-attempt.txt` | Headless run, migration abort, no listener |
+| `evidence/07-novelty.txt` | Advisories/CVE search results |
+| `poc/verify_committed_key.sh` | Signs a payload with the repo key and verifies it |
+| `poc/http_exposure_probe.sh` | Unauthenticated requests against an exposed instance |
+| `poc/stdio_server.py` | Minimal MCP stdio server used for the exposure test |
+| `poc/payload.bin`, `poc/payload.bin.sig` | Test payload and signature |
+| `submission/vulncheck/details.md` | VulnCheck submission text |
+| `submission/vulncheck/timeline.md` | Case timeline (case not yet assigned) |
+| `scripts/check-archive.sh` | Verifies SHA256SUMS and required files |
+| `scripts/make-dist.sh` | Builds a distributable zip |

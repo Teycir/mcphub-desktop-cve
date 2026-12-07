@@ -1,0 +1,8 @@
+key sha256: 010036f9764da9c9d52fa8ca52a91e690565c07e0bf6bf719b15115c27d0c63f
+signing with the committed key (empty passphrase, as documented)...
+signature keyid : 9cadccb9c9881edc
+pubkey keyid    : 9cadccb9c9881edc
+match           : True
+live keyids     : 9cadccb9c9881edc
+live uses key   : True
+Ed25519 verify  : PASS

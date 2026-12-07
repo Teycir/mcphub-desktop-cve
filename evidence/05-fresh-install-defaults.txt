@@ -1,0 +1,130 @@
+# 05 - Fresh-install defaults for HTTP exposure and auth
+# Captured: 2026-12-07T18:34:32Z UTC
+
+$ sed -n "14,28p;39,50p" src-tauri/migrations/0001_initial.sql
+CREATE TABLE IF NOT EXISTS servers (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL UNIQUE,
+    server_type TEXT NOT NULL DEFAULT 'stdio',
+    description TEXT,
+    command     TEXT,
+    args        TEXT,   -- JSON array
+    env         TEXT,   -- JSON object
+    url         TEXT,
+    headers     TEXT,   -- JSON object
+    options     TEXT,   -- JSON object
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- System configuration (single row)
+CREATE TABLE IF NOT EXISTS system_config (
+    id          INTEGER PRIMARY KEY DEFAULT 1,
+    proxy       TEXT,
+    registry    TEXT,
+    log_level   TEXT DEFAULT 'info',
+    expose_http INTEGER DEFAULT 0,
+    http_port   INTEGER DEFAULT 3000,
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+INSERT OR IGNORE INTO system_config (id) VALUES (1);
+
+$ sed -n "1120,1146p" src-tauri/src/db/migration.rs   # migrate_v3 imports expose_http (default 0)
+            config.insert("proxy".to_string(), serde_json::Value::String(v));
+        }
+        if let Ok(Some(v)) = row.try_get::<Option<String>, _>("registry") {
+            config.insert("registry".to_string(), serde_json::Value::String(v));
+        }
+        if let Ok(Some(v)) = row.try_get::<Option<String>, _>("log_level") {
+            config.insert("logLevel".to_string(), serde_json::Value::String(v));
+        }
+        if let Ok(v) = row.try_get::<i64, _>("expose_http") {
+            config.insert("exposeHttp".to_string(), serde_json::Value::Bool(v != 0));
+        }
+        if let Ok(v) = row.try_get::<i64, _>("http_port") {
+            config.insert("httpPort".to_string(), serde_json::Value::Number(v.into()));
+        }
+        if let Ok(Some(v)) = row.try_get::<Option<String>, _>("mcprouter_api_key") {
+            config.insert("mcprouterApiKey".to_string(), serde_json::Value::String(v));
+        }
+        if let Ok(Some(v)) = row.try_get::<Option<String>, _>("mcprouter_base_url") {
+            config.insert("mcprouterBaseUrl".to_string(), serde_json::Value::String(v));
+        }
+
+        if !config.is_empty() {
+            let json = serde_json::to_string(&config)?;
+            sqlx::query("UPDATE system_config SET config_json = ? WHERE id = 1")
+                .bind(&json)
+                .execute(pool)
+                .await?;
+
+$ sed -n "604,630p" src-tauri/src/services/user_service.rs   # default admin seeded as admin/admin
+/// Inserts directly (not via `create()`): "admin" is a reserved username for
+/// user-facing creation, and the reserved check would otherwise deadlock the
+/// very first login on a fresh install (review round 9, 2026-10-04).
+pub async fn ensure_default_admin() -> Result<()> {
+    let row = sqlx::query("SELECT COUNT(*) as cnt FROM users")
+        .fetch_one(db::pool())
+        .await?;
+    let count: i64 = row.try_get("cnt")?;
+
+    if count == 0 {
+        let id = Uuid::new_v4().to_string();
+        let hash = auth::hash_password("admin")?;
+        let now = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+        sqlx::query(
+            "INSERT INTO users (id, username, password_hash, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        )
+        .bind(&id)
+        .bind("admin")
+        .bind(&hash)
+        .bind("admin")
+        .bind(&now)
+        .bind(&now)
+        .execute(db::pool())
+        .await?;
+        log::info!("Default admin account created (username: admin, password: admin)");
+    }
+    Ok(())
+
+$ rg -n "skipAuth|exposeHttp|enableBearerAuth|httpPort" frontend/src/contexts/SettingsContext.tsx
+21:  enableBearerAuth: boolean;
+25:  skipAuth: boolean;
+28:  httpPort: number;
+29:  exposeHttp: boolean;
+135:    httpPort?: number;
+136:    exposeHttp?: boolean;
+258:    // Initial values mirror the Rust runtime defaults (enableBearerAuth
+259:    // unwrap_or(false), skipAuth default true) so the pre-fetch render never
+261:    enableBearerAuth: false,
+265:    skipAuth: true,
+267:    httpPort: 23333,
+268:    exposeHttp: true,
+378:          // Rust (http_server.rs) reads enableBearerAuth with unwrap_or(false) —
+381:          enableBearerAuth: routing.enableBearerAuth ?? false,
+385:          // Rust get_public_config defaults skipAuth to TRUE (desktop login-free
+388:          skipAuth: routing.skipAuth ?? true,
+390:          httpPort: data.data.systemConfig.httpPort ?? 23333,
+391:          exposeHttp: data.data.systemConfig.exposeHttp ?? true,
+607:  // Update top-level system config (exposeHttp, httpPort, etc.)
+617:        if ('exposeHttp' in updates) {
+618:          setRoutingConfig((prev) => ({ ...prev, exposeHttp: updates.exposeHttp }));
+620:        if ('httpPort' in updates) {
+621:          setRoutingConfig((prev) => ({ ...prev, httpPort: updates.httpPort }));
+1204:    // `routingConfig`, any unrelated routing update (e.g. toggling skipAuth)
+1207:    // httpPortDraft already avoids this via component-local state.
+
+$ rg -n "exposeHttp|skipAuth|enableBearerAuth" frontend/src/pages/SettingsPage.tsx
+247:  // 搜索命中但当前用户不可见的分区（权限/skipAuth 门在渲染处）不算有效命中，
+253:    (id !== 'password' || !auth.skipAuth) &&
+299:      | 'enableBearerAuth'
+303:      | 'skipAuth'
+305:      | 'exposeHttp'
+310:    // exposeHttp and httpPort are top-level config, not inside routing
+311:    if (key === 'exposeHttp' || key === 'httpPort') {
+322:    // skipAuth toggle drives the auth mode for the whole app:
+326:    //          (skipAuth already persisted above by updateRoutingConfig) and
+329:    if (key === 'skipAuth') {
+561:        exposeHttp={routingConfig.exposeHttp}
+629:        skipAuth={auth.skipAuth}

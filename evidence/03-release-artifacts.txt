@@ -1,0 +1,37 @@
+# 03 - Release artifacts and live update manifest
+# Captured: 2026-12-07T18:34:32Z UTC
+
+$ curl -fsSL .../releases/latest/download/latest.json | jq -r ".version, (.platforms|keys[])"
+26.11.25
+darwin-aarch64
+darwin-x86_64
+windows-aarch64
+windows-x86_64
+
+$ gh api repos/skrstop/MCPHub-Desktop/releases/tags/v26.11.25 --jq ".assets[].name"
+latest.json
+mcphub-desktop-linux-arm64.deb
+mcphub-desktop-linux-arm64.deb.sig
+mcphub-desktop-linux-arm64.rpm
+mcphub-desktop-linux-arm64.rpm.sig
+mcphub-desktop-linux-x64.deb
+mcphub-desktop-linux-x64.deb.sig
+mcphub-desktop-linux-x64.rpm
+mcphub-desktop-linux-x64.rpm.sig
+mcphub-desktop-macos-arm64.app.tar.gz
+mcphub-desktop-macos-arm64.app.tar.gz.sig
+mcphub-desktop-macos-arm64.dmg
+mcphub-desktop-macos-x64.app.tar.gz
+mcphub-desktop-macos-x64.app.tar.gz.sig
+mcphub-desktop-macos-x64.dmg
+mcphub-desktop-windows-arm64.exe
+mcphub-desktop-windows-arm64.exe.sig
+mcphub-desktop-windows-arm64.msi
+mcphub-desktop-windows-arm64.msi.sig
+mcphub-desktop-windows-x64.exe
+mcphub-desktop-windows-x64.exe.sig
+mcphub-desktop-windows-x64.msi
+mcphub-desktop-windows-x64.msi.sig
+
+$ sha256sum mcphub-desktop-linux-x64.deb   (asset used for the runtime attempt)
+bc3c3912bc14ece76470360e2902c31c7228d734e2a5659dd43cc15eac180fce  /tmp/mcphub-runtime/mcphub.deb

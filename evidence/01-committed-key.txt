@@ -1,0 +1,37 @@
+# 01 - Committed updater private key
+# Captured: 2026-12-07T18:34:30Z UTC
+
+$ ls -la src-tauri/updater/
+total 28
+drwxrwxr-x  2 teycir teycir 4096 déc.   7 19:12 .
+drwxrwxr-x 11 teycir teycir 4096 déc.   7 19:12 ..
+-rw-rw-r--  1 teycir teycir  875 déc.   7 19:12 latest.json
+-rw-rw-r--  1 teycir teycir  349 déc.   7 19:12 mcphub.key
+-rw-rw-r--  1 teycir teycir  153 déc.   7 19:12 mcphub.key.pub
+-rw-rw-r--  1 teycir teycir 6722 déc.   7 19:12 README.md
+
+$ gh api "repos/skrstop/MCPHub-Desktop/commits?path=src-tauri/updater/mcphub.key&per_page=3" --jq ".[] | .sha[0:10] + \\" \\" + .commit.author.date + \\" \\" + (.commit.message|split(\\"\\n\\")[0])"
+60783bd5b6 2026-06-18T06:34:58Z init
+d6c15efaff 2026-06-17T12:39:59Z init
+
+$ rg -n "mcphub.key|TAURI_SIGNING_PRIVATE_KEY|signer" .github/workflows/release.yml   (fetched via API; sparse checkout omits .github)
+362:          KEY_FILE="src-tauri/updater/mcphub.key"
+391:          # 说明 Tauri CLI 对 TAURI_SIGNING_PRIVATE_KEY 会做 base64 解码
+406:            printf 'TAURI_SIGNING_PRIVATE_KEY=%s\n' "$RAW"
+419:          VERIFY=$(grep '^TAURI_SIGNING_PRIVATE_KEY=' "$GITHUB_ENV" | cut -d= -f2-)
+442:          echo "TAURI_SIGNING_PRIVATE_KEY set: $([ -n \"$TAURI_SIGNING_PRIVATE_KEY\" ] && echo YES || echo NO)"
+443:          echo "TAURI_SIGNING_PRIVATE_KEY length: ${#TAURI_SIGNING_PRIVATE_KEY} chars"
+444:          echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '${TAURI_SIGNING_PRIVATE_KEY_PASSWORD}'"
+448:          echo "TAURI_SIGNING_PRIVATE_KEY line count: $(echo \"$TAURI_SIGNING_PRIVATE_KEY\" | wc -l | tr -d ' ')"
+482:          # TAURI_SIGNING_PRIVATE_KEY 已通过 GITHUB_ENV 设置（由上一步解码）
+483:          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+587:            echo "  This usually means TAURI_SIGNING_PRIVATE_KEY was not set correctly,"
+1045:              print('   1. TAURI_SIGNING_PRIVATE_KEY 未正确设置（检查 Decode signing key 步骤）')
+
+$ gh api repos/skrstop/MCPHub-Desktop/contents/src-tauri/updater/mcphub.key?ref=v26.11.25 --jq ".sha,.size"
+d32c9f290a8996972332a39828b705451a80dc09
+349
+
+$ gh api repos/skrstop/MCPHub-Desktop/contents/src-tauri/updater/mcphub.key --jq ".sha,.size"
+d32c9f290a8996972332a39828b705451a80dc09
+349

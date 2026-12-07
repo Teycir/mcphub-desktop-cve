@@ -1,0 +1,51 @@
+# 06 - Runtime attempt: official Linux build, fresh profile
+# Captured: 2026-12-07T18:39:52Z UTC
+
+Asset: mcphub-desktop-linux-x64.deb (release v26.11.25)
+sha256: bc3c3912bc14ece76470360e2902c31c7228d734e2a5659dd43cc15eac180fce
+Run: xvfb-run -a ./root/usr/bin/mcphub with isolated HOME/XDG_* (two runs)
+
+$ head -12 run2.log
+2026-12-07 19:29:21 [INFO ] write_command; command=Auth(Some(External), Some([49, 48, 48, 48]))
+2026-12-07 19:29:21 [INFO ] write_commands; commands=[Auth(Some(External), Some([49, 48, 48, 48]))] extra_bytes=None
+2026-12-07 19:29:21 [INFO ] read_command;
+2026-12-07 19:29:21 [INFO ] read_commands; n_commands=1
+2026-12-07 19:29:21 [INFO ] write_commands; commands=[NegotiateUnixFD, Begin] extra_bytes=Some([108, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 109, 0, 0, 0, 1, 1, 111, 0, 21, 0, 0, 0, 47, 111, 114, 103, 47, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 47, 68, 66, 117, 115, 0, 0, 0, 2, 1, 115, 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0, 3, 1, 115, 0, 5, 0, 0, 0, 72, 101, 108, 108, 111, 0, 0, 0, 6, 1, 115, 0, 20, 0, 0, 0, 111, 114, 103, 46, 102, 114, 101, 101, 100, 101, 115, 107, 116, 111, 112, 46, 68, 66, 117, 115, 0, 0, 0, 0])
+2026-12-07 19:29:21 [INFO ] read_commands; n_commands=1
+2026-12-07 19:29:21 [INFO ] start_object_server; started_event=Some(Event { listeners_notified: 0, listeners_total: 1 })
+2026-12-07 19:29:21 [INFO ] obj_server_task;
+2026-12-07 19:29:21 [INFO ] monitor_name_lost; name=app.mcphub.desktop.SingleInstance
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+2026-12-07 19:29:21 [INFO ] [runtime_env] Initialized: "/tmp/mcphub-runtime/root/usr/lib/MCPHub Desktop/runtimes"
+...
+$ tail -16 run2.log
+   2: std::panicking::panic_handler::{closure#0}
+   3: std::sys::backtrace::__rust_end_short_backtrace::<std::panicking::panic_handler::{closure#0}, !>
+   4: __rustc::rust_begin_unwind
+   5: core::panicking::panic_fmt
+   6: core::panicking::panic_bounds_check
+   7: <sqlx_sqlite::row::SqliteRow>::current
+   8: <sqlx_sqlite::connection::execute::ExecuteIter as core::iter::traits::iterator::Iterator>::next
+   9: std::sys::backtrace::__rust_begin_short_backtrace::<<sqlx_sqlite::connection::worker::ConnectionWorker>::establish::{closure#0}::{closure#0}, ()>
+  10: <std::thread::lifecycle::spawn_unchecked<<sqlx_sqlite::connection::worker::ConnectionWorker>::establish::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  11: <std::sys::thread::unix::Thread>::new::thread_start
+  12: start_thread
+             at ./nptl/pthread_create.c:447:8
+  13: clone3
+             at ./misc/../sysdeps/unix/sysv/linux/x86_64/clone3.S:78:0
+
+Aborted (core dumped)
+
+$ ss -ltnp | grep 23333
+(no output: no listener was created)
+
+$ python3 - db state after abort
+schema_version: [(1, 2, '2026-12-07 19:29:21')]
+config_json: None
+users: []
+
+Result: the released binary aborted during fresh-DB migration v2 -> v3 (sqlx row index
+panic, row.rs:43, len 9 index 9) before the config row and HTTP service existed. No
+listener on 23333 was established in either run, so the HTTP exposure path could not
+be exercised at runtime here. MC-2026-02 remains source-confirmed, not runtime-proven.
