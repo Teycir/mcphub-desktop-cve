@@ -1,0 +1,21 @@
+# 10 - Expanded novelty research
+# Captured: 2026-12-07T18:52:45Z UTC
+
+Repository-specific:
+- GitHub security advisories for skrstop/MCPHub-Desktop: 0 (API)
+- Issues mentioning CVE in the repository: 0 (search API)
+- GitHub Security page: 'No security policy detected', 'There aren't any published security advisories'
+
+Comparable Tauri advisories:
+- CVE-2023-46115 / GHSA-2rcp-jvr4-r259: updater private keys possibly leaked via Vite envPrefix, CWE-522, Low.
+  Different root cause: accidental bundling in debug builds, not a deliberately committed production
+  key with an empty passphrase used by CI to sign releases.
+- No advisory was found for a committed Tauri updater key, for 'mcphub.key', or for this project.
+
+Name collision:
+- samanhappy/mcphub (npm @samanhappy/mcphub) is a different product (web MCP hub).
+  Its CVEs (CVE-2025-13822, CVE-2026-79746, GHSA-vc28-27px-x492) do not cover skrstop/MCPHub-Desktop.
+
+Queries run 2026-12-07: web search for 'Tauri updater private signing key committed',
+'"mcphub.key" github', 'skrstop MCPHub-Desktop security advisory CVE'; GitHub advisories and
+issue search APIs; upstream AGENTS.md and doc/agent_20260924.md confirm the key is committed by design.

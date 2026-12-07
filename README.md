@@ -13,6 +13,7 @@ Two security findings (plus an informational default-credential issue) in [skrst
 
 - [Why MC-2026-01 is the primary report](#why-mc-2026-01-is-the-primary-report)
 - [Quick verification (one minute)](#quick-verification-one-minute)
+- [Affected versions](#affected-versions)
 - [Index — every packaged file](#index)
 - [Timeline (UTC)](#timeline-utc)
 - [Limitations](#limitations-read-before-citing)
@@ -35,7 +36,7 @@ cat src-tauri/updater/README.md             # "private key ... committed to the 
 grep -n TAURI_SIGNING_PRIVATE_KEY .github/workflows/release.yml
 ```
 
-Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) (demands no secret — the key is in the repo).
+Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) (demands no secret — the key is in the repo). Bundle-acceptance test: [`poc/updater_bundle_test.sh`](poc/updater_bundle_test.sh) signs a harmless text bundle and verifies it against the configured updater key.
 
 ## Index
 
@@ -64,6 +65,9 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt) | Headless run, `sqlx` panic, no listener |
 | [`07-novelty.txt`](evidence/07-novelty.txt) | Advisories/CVE search results |
 | [`08-poc-run.txt`](evidence/08-poc-run.txt) | End-to-end run of the shipped verification script |
+| [`09-updater-bundle.txt`](evidence/09-updater-bundle.txt) | Harmless signed bundle accepted by the configured public key |
+| [`10-novelty-expanded.txt`](evidence/10-novelty-expanded.txt) | Expanded novelty research and the CVE-2023-46115 distinction |
+| [`11-affected-versions.txt`](evidence/11-affected-versions.txt) | First/latest affected release and fixed-version status |
 | [`key-artifacts-SHA256SUMS.txt`](evidence/key-artifacts-SHA256SUMS.txt) | Hashes of the upstream key, public key and config |
 
 **Reproduction** (`poc/`)
@@ -96,6 +100,13 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`check-archive.sh`](scripts/check-archive.sh) | Verifies required files, `SHA256SUMS` and key evidence |
 | [`make-dist.sh`](scripts/make-dist.sh) | Builds a distributable zip |
 
+**Pinned upstream source** (`upstream-snapshot/`)
+
+| File | Contents |
+|------|----------|
+| [`COMMIT.txt`](upstream-snapshot/COMMIT.txt) | Repository, commit and capture date for the snapshot |
+| `src-tauri/...`, `frontend/...`, `.github/...` | The exact files cited in the report (13 files, `SHA256SUMS` inside) |
+
 ## Timeline (UTC)
 
 | Time | Event |
@@ -111,6 +122,19 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | 2026-12-07T18:40Z | `v1.0` published: https://github.com/Teycir/mcphub-desktop-cve |
 | 2026-12-07T18:43Z | `v1.1` re-verification: corrected bearer/`skipAuth` path, line anchors, panic transcript |
 | pending | Maintainer notice, CVE request and VulnCheck submission |
+
+## Affected versions
+
+| Ref | Key present | Note |
+|-----|-------------|------|
+| commit `d6c15efaff` / `60783bd5b6` | 2026-06-17 / 2026-06-18 | First commits touching `mcphub.key` |
+| release `v1.0.18002` | 2026-06-24 | **First confirmed affected release** (blob `d32c9f29…`) |
+| release `v26.11.25` | 2026-11-30 | Latest release at review time; same key blob |
+| source HEAD `c0466b4` | 2026-12-02 | Same key blob |
+| fixed version | — | **None known as of 2026-12-07** |
+
+Presence was verified at the first release carrying the key, the latest release and HEAD; not every
+intermediate release was individually re-verified. Details: [`evidence/11-affected-versions.txt`](evidence/11-affected-versions.txt).
 
 ## Limitations (read before citing)
 

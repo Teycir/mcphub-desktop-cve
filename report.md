@@ -70,16 +70,20 @@ Ed25519 verify over BLAKE2b-512: PASS
 
 Method: `npx @tauri-apps/cli@2 signer sign` with `TAURI_SIGNING_PRIVATE_KEY="$(cat src-tauri/updater/mcphub.key)"` and an empty password produced a signature over a test payload; the signature was decoded (minisign layout `ED || keyid[8] || sig[64]`), its keyid compared with the public key embedded in `tauri.conf.json`, and the Ed25519 signature verified over BLAKE2b-512 of the payload with the shipped public key. The live `latest.json` for v26.11.25 uses the same keyid on all four platforms.
 
-### 2.4 Exposure window
+### 2.4 Affected versions
 
 | Ref | Key present | Note |
 |-----|-------------|------|
-| commit `60783bd5b6` | 2026-06-18 | "init" |
-| commit `d6c15efaff` | 2026-06-17 | "init" |
-| release `v26.11.25` | yes | blob `d32c9f290a8996972332a39828b705451a80dc09`, 349 bytes |
-| source HEAD `c0466b4` | yes | same blob |
+| commit `d6c15efaff` | 2026-06-17 | First commit touching `mcphub.key` |
+| commit `60783bd5b6` | 2026-06-18 | Same file, "init" |
+| release `v1.0.18002` | 2026-06-24T05:33Z | **First confirmed affected release**; blob `d32c9f290a8996972332a39828b705451a80dc09`, 349 bytes |
+| release `v26.11.25` | 2026-11-30T12:07Z | Latest release at review time; same blob |
+| source HEAD `c0466b4` | 2026-12-02 | Same blob |
+| fixed version | — | None known as of 2026-12-07 |
 
-The key has been public since the repository's first commits and every release signed with it (macOS/Windows updater artifacts) inherits the exposure.
+Presence was verified at the first release that carries the key, at the latest release and at HEAD.
+Intermediate releases share the same blob but were not each re-queried; the claim is "first and latest
+confirmed", not "every release independently verified". Details: `evidence/11-affected-versions.txt`.
 
 ### 2.5 Impact
 
@@ -99,7 +103,31 @@ An attacker can sign an arbitrary update bundle. When the application's updater 
 
 If delivery is achieved without user interaction in some deployment, the vector becomes `UI:N` → 8.1.
 
-### 2.7 Remediation
+### 2.7 Bundle acceptance test
+
+Possessing the production key and producing a signature the application accepts are different claims.
+`poc/updater_bundle_test.sh` closes that gap without shipping anything harmful:
+
+1. builds a text-only `mcphub-test.app.tar.gz` (no code, no installer);
+2. signs it with the committed key and an empty password;
+3. builds a `latest.json` entry with `version`, `notes`, `pub_date`, `platforms`, `signature`, `url`;
+4. verifies the signature exactly as `tauri-plugin-updater` does — minisign `ED` layout, keyid must
+   equal the keyid in `tauri.conf.json`, Ed25519 over BLAKE2b-512 of the bundle.
+
+Captured result (`evidence/09-updater-bundle.txt`):
+
+```
+manifest structure: OK (version, pub_date, platforms, signature, url)
+signature keyid : 9cadccb9c9881edc
+configured keyid: 9cadccb9c9881edc
+keyid matches   : True
+bundle signature accepted by configured pubkey: PASS
+```
+
+This demonstrates signature acceptance by the configured key. It does **not** install anything, and it
+does not test platform installer execution or downgrade rules; those remain out of scope.
+
+### 2.8 Remediation
 
 1. **Rotate immediately.** Generate a new updater keypair offline; never commit the private key. Publish the new public key in a release; keep the old key only to verify historical artifacts, and document the rotation.
 2. Store the private key in CI secrets (or an HSM/signing service), with a non-empty passphrase.
@@ -117,6 +145,13 @@ If delivery is achieved without user interaction in some deployment, the vector 
 - `routing.skipAuth` defaults to true: `migrations/0005_default_skip_auth.sql` seeds it and `commands/auth.rs:21-31` (`is_skip_auth_enabled()` → `unwrap_or(true)`); `http_server.rs:1724-1768` (`hub_admin_gate`) repeats the fallback with the comment that default deployments never write `routing.skipAuth`.
 - `routing.enableBearerAuth` defaults to false (`http_server.rs:448-454`).
 - `oauthServer.enabled` defaults to false (`http_server.rs:455-459`).
+
+**Why the defaults look inconsistent:** `SettingsContext.tsx` initialises `exposeHttp: true` and
+falls back to `?? true` for a missing value, and Rust's `maybe_start()` uses `unwrap_or(true)`.
+The migration is what pins a fresh database to `false` (`expose_http DEFAULT 0`). So the runtime
+fallback is permissive for a *missing* key, while a normally migrated database always has the key.
+Consequence: a configuration whose `exposeHttp` key is absent still starts the listener, and an
+upgraded install keeps whatever value it had. This is a real edge case, not the fresh-install default.
 
 Once `exposeHttp` is switched on (Settings → HTTP service, a supported feature for serving remote MCP clients), the config still lacks authentication.
 
@@ -148,7 +183,9 @@ No token, session, or login is involved.
 
 ### 3.5 CVSS 3.1 (provisional)
 
-`AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High**
+`AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` = **8.8 High** on a LAN. If the listener is reachable through a
+routed path (port forward, VPN, public cloud host), the metric becomes `AV:N` and the score is **9.8**.
+Final metric selection is left to the CNA.
 
 Adjust down if the CNA treats "operator enabled HTTP exposure" as a mitigating precondition (the server is off by default). The vector describes the post-enable state, which is the state the feature exists for.
 
@@ -178,7 +215,9 @@ Attempted: run the official v26.11.25 Linux build headless to capture an unauthe
   (`mcphub_lib::install_crash_hook` backtrace). The database reached `schema_version` v2 only; `config_json` was `NULL`; no users existed; **no listener on 23333 was created**.
 - Two runs (with and without `dbus-run-session`) produced the same abort.
 
-Consequently MC-2026-02 is reported as **source-confirmed, not runtime-proven**. A reviewer with a working desktop session can validate it by enabling HTTP exposure, adding a filesystem MCP server, and running `poc/http_exposure_probe.sh <host> 23333 <server>` from a second machine.
+Consequently MC-2026-02 is reported as **source-confirmed, not runtime-proven**. The package now ships
+a pinned source snapshot (`upstream-snapshot/`, 13 files with their own `SHA256SUMS`) so reviewers can
+check the cited lines without cloning the full repository. A reviewer with a working desktop session can validate it by enabling HTTP exposure, adding a filesystem MCP server, and running `poc/http_exposure_probe.sh <host> 23333 <server>` from a second machine.
 
 The abort itself is worth reporting separately to the maintainer: a fresh install of the published build crashed in this environment before completing migrations. It may be environment-specific (sqlx statement metadata vs. `ALTER TABLE`), so it is not claimed as a universal defect.
 
@@ -193,7 +232,17 @@ The abort itself is worth reporting separately to the maintainer: a fresh instal
 | 2026-12-07T18:34Z | Source evidence captured (bind, gates, defaults, release manifests) |
 | 2026-12-07T18:3xZ | Novelty check: 0 advisories, 0 CVE issues upstream |
 
-## 7. References
+## 7. Novelty notes
+
+- Upstream: 0 published security advisories, 0 issues mentioning CVE.
+- Closest Tauri advisory, CVE-2023-46115 / GHSA-2rcp-jvr4-r259, is an accidental key *leak* through Vite
+  `envPrefix` (CWE-522, Low). It is a different root cause from a deliberately committed production key
+  with an empty passphrase that CI uses to sign releases.
+- `samanhappy/mcphub` is a different product; its CVEs (CVE-2025-13822, CVE-2026-79746, GHSA-vc28-27px-x492)
+  do not apply here.
+- Full record: `evidence/10-novelty-expanded.txt`.
+
+## 8. References
 
 - Repository: https://github.com/skrstop/MCPHub-Desktop
 - Release: https://github.com/skrstop/MCPHub-Desktop/releases/tag/v26.11.25

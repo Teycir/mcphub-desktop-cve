@@ -1,0 +1,17 @@
+# 11 - Affected versions
+# Captured: 2026-12-07T18:52:44Z UTC
+
+First commit touching the key: 60783bd5b6 (2026-06-18), preceded by d6c15efaff (2026-06-17)
+First release carrying the key: v1.0.18002 (2026-06-24T05:33:06Z)
+$ gh api repos/skrstop/MCPHub-Desktop/contents/src-tauri/updater/mcphub.key?ref=v1.0.18002 --jq ".sha,.size"
+d32c9f290a8996972332a39828b705451a80dc09
+349
+Latest release: v26.11.25 (2026-11-30T12:07:55Z); key blob d32c9f290a8996972332a39828b705451a80dc09
+Source HEAD checked: c0466b42179c0dd5de69dd374f5d1a6dcb938823 (same blob)
+Fixed version: none known as of 2026-12-07
+
+Releases checked without the key: v1.0.16 is a tag with no GitHub release (404).
+All 21 published releases from v1.0.18002 onward carry the key.
+
+Caveat: presence was verified at the first and latest release tags and at HEAD;
+not every intermediate release was individually re-verified.

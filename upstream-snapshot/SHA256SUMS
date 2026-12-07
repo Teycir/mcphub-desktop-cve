@@ -1,0 +1,12 @@
+9f9c94747854267320b8245cf9fe3bbf9ea6bdb1c10c0c7e24643c3a4348f335  ./COMMIT.txt
+6319b212531aafae6b4e901840b77d723023c7fee493a5232d1a5ac4b60f7bc6  ./frontend/src/contexts/SettingsContext.tsx
+4d00fcbc615e8702fc5da2344509c543a185cf0b78b572690f3acbb2138e2971  ./frontend/src/pages/LoginPage.tsx
+4b792b156f5d0f8a7c1dffd57b49d00c5deadaa2c8dacbd6d6ededab5f642eb7  ./.github/workflows/release.yml
+23171c847ca1504ed2b010edc408b900b963c2cfe014408c3ed419d8b6adc475  ./src-tauri/migrations/0001_initial.sql
+692b6b2a2bde467836bac3ccb272977ada977e794c76a5b5b6c804b03b1ffc35  ./src-tauri/migrations/0005_default_skip_auth.sql
+3a12c49f1d5f66d0d6deb18f6a61fa6bfb2485ac306457ca2b49aa99902cf5f2  ./src-tauri/src/commands/auth.rs
+f3522ce1910b9a67a8dadfcc6f12427897758ce1d7a8ad57eacc42b33c069bd3  ./src-tauri/src/db/migration.rs
+0b8b84462675c217530bcc2957512745159189445ba1b91bd0ca72f2526ea821  ./src-tauri/src/services/http_server.rs
+1a782e74c0f90ffa33b904fa0c9d1a992aade1f509307f7ea24dd4c42db0bf59  ./src-tauri/src/services/user_service.rs
+9061730fbfcfed7f48eeaff0830a630e5654832088f8ffea95941b5ed46fea45  ./src-tauri/tauri.conf.json
+3258efb9a3d1ff26851013f1f0525bdb5fb3b8be9518989038b792441c5a3ff8  ./src-tauri/updater/README.md

@@ -24,6 +24,11 @@
 | `evidence/06-runtime-attempt.txt` | Headless run, migration abort, no listener |
 | `evidence/07-novelty.txt` | Advisories/CVE search results |
 | `evidence/08-poc-run.txt` | End-to-end run of the shipped verification script |
+| `evidence/09-updater-bundle.txt` | Harmless signed bundle accepted by the configured public key |
+| `evidence/10-novelty-expanded.txt` | Expanded novelty research |
+| `evidence/11-affected-versions.txt` | Affected version range |
+| `poc/updater_bundle_test.sh` | Builds and verifies a harmless signed update bundle |
+| `upstream-snapshot/` | Pinned copies of the cited upstream files |
 | `poc/verify_committed_key.sh` | Signs a payload with the repo key and verifies it |
 | `poc/http_exposure_probe.sh` | Unauthenticated requests against an exposed instance |
 | `poc/stdio_server.py` | Minimal MCP stdio server used for the exposure test |
