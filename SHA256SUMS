@@ -38,5 +38,5 @@ fae0797ee0eb5bc0551d879c7c5fc388746199d77a825f05cd0854d5f47f1ec5  ./PRIORITY.md
 6762d13eff2cbdf86e522ce339272506ccd72f11e521c7077874daef604ca5a2  ./scripts/check-archive.sh
 3e0a7ff7496cb8535c19b117ee6f4c19166094534ff12489ad45223b8b925100  ./scripts/make-dist.sh
 9fcd4c5d734421e5c0298371d01e8af4c6c170746bc68887e3cea5f155556c4c  ./SECURITY.md
-c025e39da0b80c77578c1805e5d5d64ce6b5e0fe707fc596125763b3aa358fe9  ./submission/vulncheck/details.md
+9375d882684a7c0b0ce31327d5e59708c360ffccbaafe61946d63c8ba0a7ff5c  ./submission/vulncheck/details.md
 a250800996eb130830fe879a134ee920d0718da7d540caefecb7c1a46ee8914c  ./submission/vulncheck/timeline.md
