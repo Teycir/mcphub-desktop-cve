@@ -9,6 +9,16 @@ Two security findings (plus an informational default-credential issue) in [skrst
 | **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8 provisional** `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | **Source-confirmed only** (runtime blocked, see §Limitations) |
 | MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
 
+## On this page
+
+- [Why MC-2026-01 is the primary report](#why-mc-2026-01-is-the-primary-report)
+- [Quick verification (one minute)](#quick-verification-one-minute)
+- [Index — every packaged file](#index)
+- [Timeline (UTC)](#timeline-utc)
+- [Limitations](#limitations-read-before-citing)
+- [Status](#status)
+- [License](#license)
+
 ## Why MC-2026-01 is the primary report
 
 The updater key is not merely present: the repository's own documentation says it is committed on purpose, the CI workflow reads it from the checkout and signs release artifacts with an **empty password**, and the public key embedded in `tauri.conf.json` has keyid `9cadccb9c9881edc` — exactly the keyid of signatures produced with the committed key and of the signatures in the **live** `latest.json` served for v26.11.25.
