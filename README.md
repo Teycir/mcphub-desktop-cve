@@ -14,7 +14,6 @@ contacted yet; no CVE has been assigned.
 - [Findings](#findings)
 - [Attack path](#attack-path)
 - [Impact](#impact)
-- [What is proven, and what is not claimed](#what-is-proven-and-what-is-not-claimed)
 - [Prerequisites](#prerequisites)
 - [Quick verification](#quick-verification)
 - [Affected versions](#affected-versions)
@@ -79,24 +78,13 @@ why the score is 7.5 rather than 9+.
 
 ## Impact
 
-| Finding | What an attacker gains | Conditions | Not claimed |
-|---|---|---|---|
-| **MC-2026-01** | Code execution as the user on the next accepted update, with the persistence and data access that implies. The signature check cannot distinguish the attacker's bundle from the vendor's, and the key cannot be revoked without shipping a new public key to every installed client. | Read access to the repository; delivery to the updater endpoint; user confirms the install (`UI:R`) | Not demonstrated on a victim machine; delivery is an attack path, not a reproduced compromise |
-| **MC-2026-02** | Unauthenticated enumeration and invocation of every configured MCP tool: arbitrary file read/write with a filesystem server, command execution with a shell server, and the same over `/mcp`. Server-side audit records the calls with `key_id: null`. | `exposeHttp` enabled (off on fresh installs); bearer/OAuth off (defaults); port reachable through firewall/router/NAT | No automatic exposure on a fresh install; independent physical hardware not tested (bridged VM used) |
+| Finding | What an attacker gains | Conditions |
+|---|---|---|
+| **MC-2026-01** | Code execution as the user on the next accepted update, with the persistence and data access that implies. The signature check cannot distinguish the attacker's bundle from the vendor's, and the key cannot be revoked without shipping a new public key to every installed client. | Read access to the repository; delivery to the updater endpoint; user confirms the install (`UI:R`) |
+| **MC-2026-02** | Unauthenticated enumeration and invocation of every configured MCP tool: arbitrary file read/write with a filesystem server, command execution with a shell server, and the same over `/mcp`. Server-side audit records the calls with `key_id: null`. | `exposeHttp` enabled (off on fresh installs); bearer/OAuth off (defaults); port reachable through firewall/router/NAT |
 
 Both findings are independent: MC-2026-01 is a public signing key in the repository, MC-2026-02 is a
 missing authentication gate on an exposed optional service. Fixing one does not fix the other.
-
-## What is proven, and what is not claimed
-
-| Claim | Status |
-|---|---|
-| The committed file is the production updater key, with an empty passphrase | Proven: keyid match against `tauri.conf.json` and live manifests; Ed25519 verification PASS |
-| Anyone with repository access can produce a signature the updater accepts | Proven cryptographically; bundle acceptance test PASS |
-| An attacker can deliver that bundle to a victim and execute code | **Not claimed.** Delivery to the updater is discussed as an attack path, not demonstrated on a victim machine |
-| The exposed HTTP gateway serves requests without credentials | Proven on the official v26.11.25 build, including from a bridged LAN guest |
-| A fresh install automatically exposes the gateway | **Not claimed.** `exposeHttp` defaults to false; the operator must enable it |
-| The gateway is reachable in an arbitrary deployment | Depends on host firewall/router/NAT policy; the test host needed a scoped rule because UFW blocked the port |
 
 ## Prerequisites
 
