@@ -23,7 +23,7 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
 
 ## Finding 2 — unauthenticated HTTP/MCP gateway when exposed
 
-- CWE-306 / CWE-1188; CVSS 3.1 8.8 on a LAN (9.8 if routed, provisional); runtime-proven; independent physical LAN client not yet tested
+- CWE-306 / CWE-1188; CVSS 3.1 8.8 on a LAN (9.8 if routed, provisional); runtime-proven; also reproduced from a bridged Kali guest on the LAN; independent physical hardware not tested
   `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`
 - `exposeHttp` enabled → bind `0.0.0.0:23333`; `enableBearerAuth=false` and
   `oauthServer.enabled=false` → `check_bearer_auth` returns `Ok(None)` on

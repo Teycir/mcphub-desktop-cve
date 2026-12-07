@@ -32,6 +32,7 @@
 | `evidence/12-runtime-http-proof.txt` | Unauthenticated HTTP/MCP requests served at runtime |
 | `evidence/13-remote-client.txt` | Remote-client proof from a separate network namespace |
 | `evidence/14-novelty-02.txt` | Documented expectations and novelty for MC-2026-02 |
+| `evidence/15-kali-lan-client.txt` | Unauthenticated tool call from a bridged Kali VM on the LAN |
 | `poc/updater_bundle_test.sh` | Builds and verifies a harmless signed update bundle |
 | `upstream-snapshot/` | Pinned copies of the cited upstream files |
 | `poc/verify_committed_key.sh` | Signs a payload with the repo key and verifies it |

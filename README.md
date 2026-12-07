@@ -6,7 +6,7 @@ Two security findings (plus an informational default-credential issue) in [skrst
 | ID | Finding | CWE | CVSS 3.1 | Evidence level |
 |----|---------|-----|----------|----------------|
 | **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** (provisional) `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic)**: forged signature verified against the shipped public key and the live update manifests |
-| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8** (provisional) `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25 from a separate network namespace: unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize over the LAN address |
+| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8** (provisional) `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8 if routed) | **Runtime-proven** on v26.11.25 from a separate network namespace and from a bridged Kali guest on the LAN (`192.168.1.101`): unauthenticated `/servers`, tool listing, tool invocation and `/mcp` initialize over the LAN address |
 | MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
 
 ## On this page
@@ -71,6 +71,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | [`12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt) | Unauthenticated HTTP/MCP requests served by the real v26.11.25 build |
 | [`13-remote-client.txt`](evidence/13-remote-client.txt) | Same, from a separate Docker network namespace with exact request bodies |
 | [`14-novelty-02.txt`](evidence/14-novelty-02.txt) | Documented expectations and novelty for MC-2026-02 |
+| [`15-kali-lan-client.txt`](evidence/15-kali-lan-client.txt) | Unauthenticated tool call from a bridged Kali VM on the LAN |
 | [`key-artifacts-SHA256SUMS.txt`](evidence/key-artifacts-SHA256SUMS.txt) | Hashes of the upstream key, public key and config |
 
 **Reproduction** (`poc/`)
@@ -127,6 +128,7 @@ Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_
 | 2026-12-07T18:43Z | `v1.1` re-verification: corrected bearer/`skipAuth` path, line anchors, panic transcript |
 | 2026-12-07T19:02Z | Runtime proof: official v26.11.25 serves unauthenticated `/servers`, `/rest` tool list, tool call and `/mcp` initialize on `0.0.0.0:23333` |
 | 2026-12-07T19:11Z | Remote-client proof: container `172.17.0.2` invokes a tool with no credentials |
+| 2026-12-07T19:50Z | Bridged Kali VM `192.168.1.101` invokes a tool with no credentials |
 | pending | Maintainer notice, CVE request and VulnCheck submission |
 
 ## Affected versions
@@ -148,13 +150,13 @@ intermediate release was individually re-verified. Details: [`evidence/11-affect
   public key as intentional and says signatures are for integrity, not security. Report §2.8 quotes that and
   argues the remaining security consequence using Tauri's own updater documentation; a CNA may still treat
   the documented intent as decisive.
-- **MC-2026-02 is runtime-proven, but only after the operator enables HTTP exposure.** On a cold first run the official v26.11.25 Linux build aborts during migration v2→v3 (an `sqlx` row-index panic); restarting on the same database resumes migrations to v47. With `exposeHttp=true` and a seeded stdio server, the listener on `0.0.0.0:23333` served every request below without an `Authorization` header (a separate Docker network namespace at `172.17.0.2` reached the host LAN address `192.168.1.100`; a true second physical device remains untested). Details: [`evidence/12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt); the first-run abort is recorded in [`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt).
+- **MC-2026-02 is runtime-proven, but only after the operator enables HTTP exposure.** On a cold first run the official v26.11.25 Linux build aborts during migration v2→v3 (an `sqlx` row-index panic); restarting on the same database resumes migrations to v47. With `exposeHttp=true` and a seeded stdio server, the listener on `0.0.0.0:23333` served every request below without an `Authorization` header (a separate Docker network namespace at `172.17.0.2` and a bridged Kali VM at `192.168.1.101` both reached the host LAN address `192.168.1.100`; independent physical hardware remains untested). Details: [`evidence/12-runtime-http-proof.txt`](evidence/12-runtime-http-proof.txt); the first-run abort is recorded in [`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt).
 - **The exposure still requires the operator to enable HTTP** (`exposeHttp`). Fresh installs migrate `exposeHttp=false`, so the server does not autostart. It applies once the toggle is switched on (the documented way to serve remote MCP clients) and on upgrades where `expose_http` was already 1.
 - MC-2026-01's impact requires the attacker to get the forged update accepted (see [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md)); no claim is made that this was achieved on a victim machine.
 
 ## Status
 
-Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02, which remains a separate, runtime-proven secondary candidate. Its one open test is an independent physical LAN client: run `poc/lan_client_probe.sh HOST_LAN_IP` from another device and capture the output plus the server `activity_log` row. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
+Research and packaging: 2026-12-07. No public advisory exists upstream (GitHub security advisories: 0; issues mentioning CVE: 0); absence of a private advisory cannot be proven. MC-2026-01 is packaged as a standalone CVE request; no CVE is requested for MC-2026-02, which remains a separate, runtime-proven secondary candidate. An independent LAN client has since reproduced it from a bridged Kali VM (`192.168.1.101`); the only remaining gap is independent physical hardware. VulnCheck case: not yet assigned. Maintainer contact: not yet sent.
 
 ## License
 

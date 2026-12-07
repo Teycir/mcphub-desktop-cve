@@ -10,7 +10,7 @@ for f in README.md report.md INDEX.md SECURITY.md PRIORITY.md CVE-SUBMISSION.md 
          cve-submission/range-verification.txt evidence/01-committed-key.txt \
          evidence/02-signature-forgery.txt evidence/04-http-surface-source.txt \
          evidence/09-updater-bundle.txt evidence/10-novelty-expanded.txt \
-         evidence/11-affected-versions.txt evidence/12-runtime-http-proof.txt evidence/13-remote-client.txt evidence/14-novelty-02.txt \
+         evidence/11-affected-versions.txt evidence/12-runtime-http-proof.txt evidence/13-remote-client.txt evidence/14-novelty-02.txt evidence/15-kali-lan-client.txt \
          poc/updater_bundle_test.sh \
          upstream-snapshot/COMMIT.txt upstream-snapshot/SHA256SUMS \
          poc/verify_committed_key.sh poc/http_exposure_probe.sh poc/lan_client_probe.sh poc/payload.bin \
@@ -38,6 +38,12 @@ if [ -n "$keyhits" ]; then
   echo "PRIVATE KEY MATERIAL PRESENT:"; echo "$keyhits"; fail=1
 else
   echo "private key scan: OK (no key material)"
+fi
+
+if grep -q 'WROTE 24 bytes to /tmp/mcphub-kali-proof.txt' evidence/15-kali-lan-client.txt; then
+  echo "kali LAN proof: OK"
+else
+  echo "kali LAN proof: MISSING"; fail=1
 fi
 
 if grep -q 'WROTE 42 bytes to /tmp/mcphub-remote-proof.txt' evidence/13-remote-client.txt; then

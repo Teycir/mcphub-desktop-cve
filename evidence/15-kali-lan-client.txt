@@ -1,0 +1,52 @@
+# 15 - Independent LAN client: bridged Kali VM
+# Captured: 2026-12-07T19:50:46Z (client clock)
+# Server: official mcphub-desktop v26.11.25 on 192.168.1.100:23333 (host Wi-Fi, UFW enabled)
+# Client: Kali Linux VM "kali-original", bridged adapter, address 192.168.1.101
+#         (separate guest kernel, own MAC 08:00:27:1f:b7:23 and LAN IP; still virtualized on the
+#          same physical host, so this is an independent guest on the LAN, not independent hardware)
+# No Authorization header was sent.
+
+Setup note: UFW on the host blocks inbound 23333 by default, which is why the first attempt timed
+out. A temporary iptables rule scoped to 192.168.1.101 was added for the test and removed afterwards:
+  -A INPUT -s 192.168.1.101/32 -p tcp -m tcp --dport 23333 -m comment --comment mcphub-kali-proof -j ACCEPT
+
+$ echo "client: $(hostname) $(hostname -I) $(date -u +%FT%TZ)"
+client: kali-original 192.168.1.101 fda2:1ab0:f234:a900:cbd7:97fc:64e:b5b3  2026-12-07T19:50:46Z
+
+$ curl -sS -m 5 -w '\nhealth %{http_code}\n' http://192.168.1.100:23333/health
+{"status":"ok","service":"mcphub-desktop"}
+health 200
+
+$ curl -sS -m 5 http://192.168.1.100:23333/servers
+{"servers":[{"name":"poc-fs","connected":true,"tool_count":1}]}
+
+$ curl -sS -m 5 http://192.168.1.100:23333/rest/poc-fs/tools
+{"tools":[{"name":"write_file","description":"Write UTF-8 content to a path","inputSchema":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]},"serverName":"poc-fs","enabled":true}]}
+
+$ curl -sS -m 10 -X POST http://192.168.1.100:23333/rest/poc-fs/call \
+    -H 'content-type: application/json' \
+    -d '{"tool":"write_file","arguments":{"path":"/tmp/mcphub-kali-proof.txt","content":"from Kali 192.168.1.101\n"}}'
+{"result":[{"type":"text","text":"WROTE 24 bytes to /tmp/mcphub-kali-proof.txt"}],"is_error":false}
+
+$ curl -sS -m 5 -X POST http://192.168.1.100:23333/mcp \
+    -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"kali-lan","version":"0"}}}'
+data: {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}},"prompts":{"listChanged":true},"resources":{"subscribe":true,"listChanged":true},"tools":{"listChanged":true}},"serverInfo":{"name":"mcphub-desktop","version":"26.11.25"}}}
+
+Host-side effect:
+$ cat /tmp/mcphub-kali-proof.txt
+from Kali 192.168.1.101
+$ wc -c /tmp/mcphub-kali-proof.txt
+24 /tmp/mcphub-kali-proof.txt
+$ sha256sum /tmp/mcphub-kali-proof.txt
+64cf2fd8f809fcbfe9bbbc10ff81154df3f0169ff094dffa7d6c4b7140c8c1fa  /tmp/mcphub-kali-proof.txt
+
+Server-side activity_log row (DB stores local time, UTC+1):
+{"id":"603d9b92-cd00-4216-8d91-1547ac1769ee","created_at":"2026-12-07 20:50:46","server":"poc-fs",
+ "tool":"write_file","status":"success","key_id":null,"key_name":null,"source_ip":null,
+ "input":"{\"path\":\"/tmp/mcphub-kali-proof.txt\",\"content\":\"from Kali 192.168.1.101\\n\"}",
+ "output":"{\"content\":[{\"type\":\"text\",\"text\":\"WROTE 24 bytes to /tmp/mcphub-kali-proof.txt\"}],\"isError\":false}"}
+
+Result: a guest on the LAN, with its own address and no credentials, enumerated servers and tools,
+invoked a tool that wrote a file on the host, and initialized an MCP session. The server recorded
+key_id/key_name as null.

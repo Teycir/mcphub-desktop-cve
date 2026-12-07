@@ -264,6 +264,18 @@ A temporary `iptables` ACCEPT for `docker0 -> tcp/23333` was added for the probe
 machine; a second physical device was not available. A production LAN peer would receive the same service
 because the listener is bound to `0.0.0.0`.
 
+### 5.2 Bridged LAN client
+
+A Kali Linux VM with a **bridged** adapter (own kernel, MAC and LAN address `192.168.1.101`) repeated the
+probe against `192.168.1.100:23333` with no `Authorization` header. Health returned 200, `/servers` and the
+tool list were returned, `POST /rest/poc-fs/call` wrote `/tmp/mcphub-kali-proof.txt` on the host (24 bytes,
+sha256 `64cf2fd8…c1fa`), and `/mcp` initialize reported `mcphub-desktop 26.11.25`. The server recorded the
+call with `key_id: null`, `key_name: null`. Transcript: `evidence/15-kali-lan-client.txt`.
+
+The host's UFW blocks inbound 23333 by default; a temporary rule scoped to `192.168.1.101` was added for the
+test and removed afterwards. The guest is still virtualized on the same physical machine, so this is an
+independent guest on the LAN rather than independent hardware; a second physical computer was not available.
+
 This is a real unauthenticated tool invocation, not just listing: a network peer without credentials caused a filesystem write through the user's configured MCP server. The write target was chosen by the test server.
 
 The cold-start migration abort is recorded separately as a reliability issue; it is reproducible on a fresh database and is not part of the security claim.
