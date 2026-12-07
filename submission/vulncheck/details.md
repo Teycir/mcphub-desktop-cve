@@ -33,7 +33,7 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
   stdio server configured, unauthenticated `/servers`, `/rest/{server}/tools`,
   `/rest/{server}/call` (file write via the server tool) and `/mcp` initialize
   were served on `0.0.0.0:23333`, including from a separate Docker network namespace. See
-  `evidence/12-runtime-http-proof.txt` and `evidence/13-remote-client.txt`.
+  `evidence/12-runtime-http-proof.txt`, `evidence/13-remote-client.txt` and `evidence/15-kali-lan-client.txt`.
 
 ## Ask
 

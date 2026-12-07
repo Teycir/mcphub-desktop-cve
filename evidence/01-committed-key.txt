@@ -35,3 +35,8 @@ d32c9f290a8996972332a39828b705451a80dc09
 $ gh api repos/skrstop/MCPHub-Desktop/contents/src-tauri/updater/mcphub.key --jq ".sha,.size"
 d32c9f290a8996972332a39828b705451a80dc09
 349
+
+
+Note on key IDs: the public-key comment prints `DC1E88C9B9CCAD9C`; signatures and the live manifest print
+`9cadccb9c9881edc`. These are the same 8 bytes in reversed order (minisign displays the ID differently from
+the signature keyid), not two different keys.

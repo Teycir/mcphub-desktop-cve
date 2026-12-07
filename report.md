@@ -70,6 +70,9 @@ Ed25519 verify over BLAKE2b-512: PASS
 
 Method: `npx @tauri-apps/cli@2 signer sign` with `TAURI_SIGNING_PRIVATE_KEY="$(cat src-tauri/updater/mcphub.key)"` and an empty password produced a signature over a test payload; the signature was decoded (minisign layout `ED || keyid[8] || sig[64]`), its keyid compared with the public key embedded in `tauri.conf.json`, and the Ed25519 signature verified over BLAKE2b-512 of the payload with the shipped public key. The live `latest.json` for v26.11.25 uses the same keyid on all four platforms.
 
+The public key comment reads `DC1E88C9B9CCAD9C`, while signature keyids print `9cadccb9c9881edc`: the same
+8-byte value in reversed byte order, not a mismatch.
+
 ### 2.4 Affected versions
 
 | Ref | Key present | Note |
@@ -221,6 +224,16 @@ Adjust down if the CNA treats "operator enabled HTTP exposure" as a mitigating p
 4. Warn in the UI when enabling exposure without a bearer key, and log the listening address and auth mode at startup.
 
 ---
+
+Reachability also depends on host policy. On the test host UFW blocked inbound 23333 by default; the Kali
+run required a temporary rule scoped to the client address. In a deployment, the port only needs to be
+reachable through the host firewall, router or NAT — the normal state for a feature advertised as serving
+remote MCP clients.
+
+The settings UI does not warn that exposure is unauthenticated. `RouteConfigSection.tsx:178` describes the
+toggle only as "启用后，MCP 服务将通过 HTTP 暴露给外部客户端" (once enabled, the MCP service is exposed to
+external clients over HTTP). Bearer auth and `skipAuth` are separate toggles, both permissive by default,
+and the exposure description does not link the two.
 
 ## 4. Finding MC-2026-03 — default admin credentials (informational)
 
