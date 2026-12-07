@@ -3,7 +3,7 @@
 Hello,
 
 I reviewed `skrstop/MCPHub-Desktop` at commit `c0466b4` (v26.12.1) and release
-`v26.11.25`, and found two issues worth your attention.
+`v26.11.25`, and found the following issues worth your attention.
 
 **1. Updater signing key is public (high).** `src-tauri/updater/mcphub.key` is a
 tracked private key with an empty passphrase; `release.yml` uses it to sign
