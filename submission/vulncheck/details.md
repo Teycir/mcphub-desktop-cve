@@ -32,7 +32,8 @@ Tauri 2 desktop app; reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823`
 - Evidence level: runtime-proven on v26.11.25. With HTTP exposure enabled and a
   stdio server configured, unauthenticated `/servers`, `/rest/{server}/tools`,
   `/rest/{server}/call` (file write via the server tool) and `/mcp` initialize
-  were served on `0.0.0.0:23333`. See `evidence/12-runtime-http-proof.txt`.
+  were served on `0.0.0.0:23333`, including from a separate Docker network namespace. See
+  `evidence/12-runtime-http-proof.txt` and `evidence/13-remote-client.txt`.
 
 ## Ask
 

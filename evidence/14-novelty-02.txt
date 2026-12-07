@@ -1,0 +1,19 @@
+# 14 - MC-2026-02 novelty and documented expectations
+# Captured: 2026-12-07T19:12Z UTC
+
+Documented expectation:
+- README (line 38) advertises "Bearer Key 鉴权、OAuth/OIDC" (Bearer Key auth, OAuth/OIDC) as a feature.
+- README troubleshooting (line 174 onwards) covers "HTTP service cannot start / external clients cannot
+  connect" and only discusses ports and firewalls - it does not say the exposed gateway is unauthenticated.
+- AGENTS.md describes a regression where, with `enableBearerAuth` on, initialize without a token returned
+  200 and calls it a real bug to fix; the intended contract is 401 without a token when auth is enabled.
+  Nothing documents that auth is intentionally absent by default on an exposed listener.
+- No SECURITY.md, 0 published advisories, 0 CVE issues (2026-12-07).
+
+Interpretation: the product presents bearer keys as its HTTP access control and describes external-client
+use, but ships that access control off. The unauthenticated listener is therefore not a documented mode;
+at minimum it contradicts the security expectation the feature list creates.
+
+Public novelty search found no advisory for skrstop/MCPHub-Desktop. The unrelated samanhappy/mcphub
+advisories (CVE-2025-13822, CVE-2026-79746, GHSA-vc28-27px-x492) concern a different product. A public
+search cannot prove the absence of a private or unindexed report.

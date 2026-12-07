@@ -130,7 +130,19 @@ This demonstrates signature acceptance by the configured key using an independen
 **not** run the application's updater code, install anything, or test platform installer execution or
 downgrade rules; those remain out of scope.
 
-### 2.8 Remediation
+### 2.8 Why documented intent does not neutralise the finding
+
+Upstream documents the key as public on purpose. That is relevant to triage, but it does not remove the
+vulnerability: Tauri's updater signature exists to establish **publisher authenticity** — only the vendor
+can produce a bundle the client accepts. A private key that anyone can read makes that guarantee vacuous.
+After the design choice, a valid signature proves only that *someone with repository access* signed the
+bundle, which is exactly what an attacker has. Users cannot consent to a guarantee the design removes,
+and the documentation does not warn that update authenticity is no longer provided.
+
+This is why the issue is not "an intentional configuration" but a broken security property (CWE-321), and
+why remediation requires key rotation and secret storage, not a documentation change.
+
+### 2.9 Remediation
 
 1. **Rotate immediately.** Generate a new updater keypair offline; never commit the private key. Publish the new public key in a release; keep the old key only to verify historical artifacts, and document the rotation.
 2. Store the private key in CI secrets (or an HSM/signing service), with a non-empty passphrase.
@@ -183,6 +195,8 @@ No token, session, or login is involved.
 - Users who enable HTTP exposure (documented feature; bearer auth is a separate opt-in section that stays off by default).
 - Installations upgraded from a build where `expose_http` was already 1: `migrate_v3` preserves the value, while bearer auth defaults to false — so an upgrade can leave an open listener.
 - `skipAuth` is also the single-user desktop default; it is not a remote-auth mode.
+- The README advertises bearer-key auth and describes external-client use, but does not document an
+  unauthenticated exposed mode (`evidence/14-novelty-02.txt`).
 
 ### 3.5 CVSS 3.1 (provisional)
 
@@ -229,6 +243,19 @@ Unauthenticated requests, no `Authorization` header, sent to the host's LAN addr
 Requests originated on the same machine but were sent to its non-loopback LAN address (`192.168.1.100`),
 so they traversed the network stack rather than loopback; no second physical host was used. The listener is
 bound to `0.0.0.0`, so any reachable peer would receive the same service.
+
+### 5.1 Remote client
+
+The same probe was repeated from a **separate Docker network namespace** (`172.17.0.2`, its own routing
+table), against the host's LAN address `192.168.1.100:23333`. All requests succeeded with no
+`Authorization` header, including a tool call that wrote `/tmp/mcphub-remote-proof.txt` (42 bytes,
+sha256 `3f264a59…7b5f`) and `/mcp` initialize. The server's `activity_log` recorded the call with
+`key_id: null`, `key_name: null`. Exact bodies: `evidence/13-remote-client.txt`.
+
+A temporary `iptables` ACCEPT for `docker0 -> tcp/23333` was added for the probe and removed afterwards
+(re-running the probe times out). The client is a separate network stack but still on the same physical
+machine; a second physical device was not available. A production LAN peer would receive the same service
+because the listener is bound to `0.0.0.0`.
 
 This is a real unauthenticated tool invocation, not just listing: a network peer without credentials caused a filesystem write through the user's configured MCP server. The write target was chosen by the test server.
 

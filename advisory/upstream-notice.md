@@ -30,7 +30,8 @@ worth a look.
 Full details, code references and reproduction scripts:
 https://github.com/Teycir/mcphub-desktop-cve
 
-I plan to request CVE IDs for (1) and (2). Please tell me if you would like a
-different coordination window or additional data.
+I plan to request a CVE for (1) only; (2) is documented separately in the same
+package with runtime evidence, and I would be glad to coordinate both. Please tell
+me if you would like a different coordination window or additional data.
 
 — Teycir, 2026-12-07

@@ -10,7 +10,8 @@ for f in README.md report.md INDEX.md SECURITY.md PRIORITY.md CVE-SUBMISSION.md 
          cve-submission/range-verification.txt evidence/01-committed-key.txt \
          evidence/02-signature-forgery.txt evidence/04-http-surface-source.txt \
          evidence/09-updater-bundle.txt evidence/10-novelty-expanded.txt \
-         evidence/11-affected-versions.txt evidence/12-runtime-http-proof.txt poc/updater_bundle_test.sh \
+         evidence/11-affected-versions.txt evidence/12-runtime-http-proof.txt evidence/13-remote-client.txt evidence/14-novelty-02.txt \
+         poc/updater_bundle_test.sh \
          upstream-snapshot/COMMIT.txt upstream-snapshot/SHA256SUMS \
          poc/verify_committed_key.sh poc/http_exposure_probe.sh poc/payload.bin \
          submission/vulncheck/details.md SHA256SUMS; do
@@ -29,6 +30,12 @@ if ( cd upstream-snapshot && sha256sum -c SHA256SUMS >/dev/null 2>&1 ); then
   echo "upstream snapshot: OK"
 else
   echo "upstream snapshot: FAIL"; fail=1
+fi
+
+if grep -q 'WROTE 42 bytes to /tmp/mcphub-remote-proof.txt' evidence/13-remote-client.txt; then
+  echo "remote-client proof: OK"
+else
+  echo "remote-client proof: MISSING"; fail=1
 fi
 
 if grep -q 'WROTE 49 bytes to /tmp/mcphub-unauth-proof.txt' evidence/12-runtime-http-proof.txt; then
