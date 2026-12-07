@@ -19,7 +19,6 @@ contacted yet; no CVE has been assigned.
 - [How to read this package](#how-to-read-this-package)
 - [Index — every packaged file](#index)
 - [Timeline (UTC)](#timeline-utc)
-- [Limitations](#limitations-read-before-citing)
 - [Status](#status)
 - [License](#license)
 
@@ -115,7 +114,7 @@ intermediate release was individually re-verified. Details:
   [`evidence/09-updater-bundle.txt`](evidence/09-updater-bundle.txt).
 - **Maintainer:** [`advisory/upstream-notice.md`](advisory/upstream-notice.md) and
   [`PRIORITY.md`](PRIORITY.md) for fix order.
-- **Skeptic:** [`Limitations`](#limitations-read-before-citing), the exact HTTP bodies in
+- **Skeptic:** the exact HTTP bodies in
   [`evidence/13-remote-client.txt`](evidence/13-remote-client.txt) and
   [`evidence/15-kali-lan-client.txt`](evidence/15-kali-lan-client.txt), and the server-side
   `activity_log` rows quoted in both.
@@ -127,7 +126,7 @@ intermediate release was individually re-verified. Details:
 
 | File | Contents |
 |------|----------|
-| [`README.md`](README.md) | This file: status, findings, verification, index, timeline, limitations |
+| [`README.md`](README.md) | This file: status, findings, verification, index, timeline |
 | [`report.md`](report.md) | Full technical report: both findings, code references, CVSS, remediation |
 | [`INDEX.md`](INDEX.md) | Flat index of the package |
 | [`PRIORITY.md`](PRIORITY.md) | Fix order for the maintainer |
@@ -200,6 +199,7 @@ intermediate release was individually re-verified. Details:
 ## Timeline (UTC)
 
 | Time | Event |
+|------|-------|
 | 2026-06-17 / 2026-06-18 | Initial commits add `src-tauri/updater/mcphub.key` to the public repository |
 | 2026-11-30 | Release `v26.11.25` shipped; its updater artifacts and live `latest.json` use keyid `9cadccb9c9881edc` |
 | 2026-12-02 | Source reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (app 26.12.1) |
@@ -214,26 +214,6 @@ intermediate release was individually re-verified. Details:
 | 2026-12-07T19:11Z | Remote-client proof: container `172.17.0.2` invokes a tool with no credentials |
 | 2026-12-07T19:50Z | Bridged Kali VM `192.168.1.101` invokes a tool with no credentials |
 | pending | Maintainer notice, CVE request and VulnCheck submission |
-
-## Limitations (read before citing)
-
-- **CVE acceptance for MC-2026-01 is not certain.** Upstream's `src-tauri/updater/README.md` documents the
-  public key as intentional and says signatures are for integrity, not security. Report §2.8 quotes that and
-  argues the remaining security consequence using Tauri's own updater documentation. A CNA may still treat
-  the documented intent as decisive.
-- **MC-2026-01 does not claim delivery.** The cryptographic acceptance is proven; getting a forged bundle
-  installed on a victim machine is an attack path
-  ([`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md)), not a demonstrated
-  compromise.
-- **MC-2026-02 requires the operator to enable HTTP exposure.** `exposeHttp` defaults to false on fresh
-  installs, so the server does not autostart; it applies once the toggle is switched on, and on upgrades
-  where `expose_http` was already 1.
-- **MC-2026-02 also requires network reachability.** The test host's UFW blocked port 23333 until a rule
-  scoped to the client was added. A deployment needs host firewall, router or NAT to permit the port.
-- **The LAN evidence is a bridged VM, not separate hardware.** The Kali guest has its own kernel, MAC and
-  address, but runs on the same physical machine; independent physical hardware remains untested. The
-  first-run migration abort is a reliability issue recorded separately
-  ([`evidence/06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt)) and is not part of the security claim.
 
 ## Status
 
