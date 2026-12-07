@@ -12,6 +12,8 @@ contacted yet; no CVE has been assigned.
 
 - [Status at a glance](#status-at-a-glance)
 - [Findings](#findings)
+- [Attack path](#attack-path)
+- [Impact](#impact)
 - [What is proven, and what is not claimed](#what-is-proven-and-what-is-not-claimed)
 - [Prerequisites](#prerequisites)
 - [Quick verification](#quick-verification)
@@ -48,6 +50,42 @@ release artifacts with an **empty password**, and the public key in `tauri.conf.
 the **live** `latest.json` for v26.11.25. Anyone who can read the repository can produce an update bundle
 the installed application accepts as authentic. Delivery to the updater is the remaining step, which is
 why the score is 7.5 rather than 9+.
+
+## Attack path
+
+**MC-2026-01 — forged update (cryptographic path proven; delivery is the remaining step)**
+
+1. Read the public repository and take `src-tauri/updater/mcphub.key`; the passphrase is empty, so no
+   secret is needed.
+2. Build an update bundle for a signed platform (macOS `.app.tar.gz` or Windows NSIS `.exe`) and sign it
+   with that key.
+3. Publish a `latest.json` that points at the bundle and carries the matching signature. Delivery is the
+   hard step: control of the GitHub release or account, a mirror or update proxy, DNS/CDN control, or a
+   fork the user is persuaded to use.
+4. The application fetches the manifest, verifies the bundle against its embedded public key, sees the
+   production keyid `9cadccb9c9881edc`, offers the update, and installs it when the user confirms in the
+   About dialog. The payload runs with the user's privileges.
+
+**MC-2026-02 — unauthenticated gateway (runtime-proven over the LAN)**
+
+1. The operator enables `exposeHttp` (Settings → HTTP service). Bearer auth and OAuth stay off by default,
+   and `skipAuth` is true by default.
+2. An attacker who can reach port 23333 — same LAN, or routed exposure — calls `GET /servers` to list
+   configured MCP servers.
+3. `GET /rest/{server}/tools` lists tool names and schemas; no token or session is involved.
+4. `POST /rest/{server}/call` (or the `/mcp` JSON-RPC endpoint) invokes a tool. Effect follows the configured
+   server: a filesystem server gives file read/write, a shell server gives command execution as the desktop
+   user. The Kali run used this path to write `/tmp/mcphub-kali-proof.txt` on the host.
+
+## Impact
+
+| Finding | What an attacker gains | Conditions | Not claimed |
+|---|---|---|---|
+| **MC-2026-01** | Code execution as the user on the next accepted update, with the persistence and data access that implies. The signature check cannot distinguish the attacker's bundle from the vendor's, and the key cannot be revoked without shipping a new public key to every installed client. | Read access to the repository; delivery to the updater endpoint; user confirms the install (`UI:R`) | Not demonstrated on a victim machine; delivery is an attack path, not a reproduced compromise |
+| **MC-2026-02** | Unauthenticated enumeration and invocation of every configured MCP tool: arbitrary file read/write with a filesystem server, command execution with a shell server, and the same over `/mcp`. Server-side audit records the calls with `key_id: null`. | `exposeHttp` enabled (off on fresh installs); bearer/OAuth off (defaults); port reachable through firewall/router/NAT | No automatic exposure on a fresh install; independent physical hardware not tested (bridged VM used) |
+
+Both findings are independent: MC-2026-01 is a public signing key in the repository, MC-2026-02 is a
+missing authentication gate on an exposed optional service. Fixing one does not fix the other.
 
 ## What is proven, and what is not claimed
 
