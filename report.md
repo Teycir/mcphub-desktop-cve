@@ -13,7 +13,7 @@
 MCPHub Desktop is a local manager for Model Context Protocol servers. It ships an updater and an optional HTTP gateway. Two security-relevant design decisions stand out:
 
 1. **The Tauri updater signing private key is a tracked file in the public repository**, is documented as intentionally committed, has an **empty passphrase**, and is used by the release workflow to sign every macOS/Windows update. The corresponding public key is the one embedded in the application. A signature made with the committed key was verified against that public key; the keyid (`9cadccb9c9881edc`) also matches the signatures in the **live** update manifest for v26.11.25. Anyone with repository access can therefore mint an update the client treats as authentic.
-2. **The optional HTTP/MCP gateway has no authentication in its default configuration.** When `exposeHttp` is enabled, the service binds `0.0.0.0:23333`; `skipAuth` defaults to `true` and bearer authentication defaults to `false`, so `check_bearer_auth` returns "no key required" and the management gate admits the request. Any host that can reach the port can enumerate and invoke the user's configured MCP tools — which typically include filesystem and shell servers — without a token.
+2. **The optional HTTP/MCP gateway has no authentication in its default configuration.** When `exposeHttp` is enabled, the service binds `0.0.0.0:23333`; bearer authentication and OAuth default to `false`, so `check_bearer_auth` returns "no key required" on `/servers` and `/rest/*`; `skipAuth` (default `true`) additionally admits the management gate. Any host that can reach the port can enumerate and invoke the user's configured MCP tools — which typically include filesystem and shell servers — without a token.
 
 Finding 1 is proven end-to-end at the cryptographic level. Finding 2 is established from source and configuration defaults, but the official Linux build could not be driven to the listening state in this environment (see §5).
 
@@ -114,7 +114,7 @@ If delivery is achieved without user interaction in some deployment, the vector 
 ### 3.1 Configuration defaults
 
 - `system_config.expose_http INTEGER DEFAULT 0` (`src-tauri/migrations/0001_initial.sql:45`), imported into the JSON config as `exposeHttp: false` by `migrate_v3` (`src-tauri/src/db/migration.rs:1129`). **Fresh installs therefore do not start the server.**
-- `routing.skipAuth` defaults to true. `migrations/0005_default_skip_auth.sql` and `commands/auth.rs:24-27` (`is_skip_auth_enabled()` → `unwrap_or(true)`); `http_server.rs:1754-1763` repeats the fallback with the comment that default deployments never write `routing.skipAuth`.
+- `routing.skipAuth` defaults to true: `migrations/0005_default_skip_auth.sql` seeds it and `commands/auth.rs:21-31` (`is_skip_auth_enabled()` → `unwrap_or(true)`); `http_server.rs:1724-1768` (`hub_admin_gate`) repeats the fallback with the comment that default deployments never write `routing.skipAuth`.
 - `routing.enableBearerAuth` defaults to false (`http_server.rs:448-454`).
 - `oauthServer.enabled` defaults to false (`http_server.rs:455-459`).
 
@@ -123,11 +123,11 @@ Once `exposeHttp` is switched on (Settings → HTTP service, a supported feature
 ### 3.2 Bind and authentication path
 
 - Listener: `TcpListener::bind(("0.0.0.0", port))` (`http_server.rs:4478`); address assembly at `:4503`; startup message at `:4580` advertises `http://0.0.0.0:{port}`. Default port 23333 (`:4842`).
-- `check_bearer_auth_at` (`:446-459`): if both bearer auth and OAuth are disabled, returns `Ok(None)` — i.e. "authenticated as anonymous".
-- `hub_admin_gate` (`:1748-1768`): if bearer/OAuth is active, requires a key; otherwise reads `routing.skipAuth` (default **true**) and returns `Ok(None)` — the management routes are then open.
+- `check_bearer_auth_at` (`:431-463`): if both bearer auth and OAuth are disabled, returns `Ok(None)` — i.e. "authenticated as anonymous". **This function does not consult `skipAuth`**; `/servers` and `/rest/*` call it directly (`:801`, `:823`, `:859`), so the REST/MCP surface is open purely because `enableBearerAuth` and `oauthServer.enabled` are false.
+- `hub_admin_gate` (`:1724-1768`): if bearer/OAuth is active, requires a key; otherwise reads `routing.skipAuth` (default **true**) and returns `Ok(None)` — the management routes are then open. `skipAuth` matters here, not on `/rest`.
 - The source comments themselves describe the design: *"The hub binds 0.0.0.0 and serves LAN/remote MCP clients (bearer keys …)"* (`:3427`). The security control is the bearer key — which is off by default.
 
-No Origin/Host allow-list or CSRF check was found on the REST routes; the gateway is meant to be called by non-browser clients.
+No Origin allow-list or CSRF check was found on the REST routes. The `Host` header is read only to build OAuth resource-metadata URLs (`:72`), not to validate the caller; the gateway is meant to be called by non-browser clients.
 
 ### 3.3 What an unauthenticated peer gets
 
@@ -142,8 +142,8 @@ No token, session, or login is involved.
 
 ### 3.4 Who is exposed
 
-- Users who enable HTTP exposure (documented feature; the UI presents a port, not an auth requirement).
-- Installations upgraded from a build where `expose_http` was already 1: `migrate_v3` preserves the value, while `skipAuth` defaults to true and bearer auth to false — so an upgrade can leave an open listener.
+- Users who enable HTTP exposure (documented feature; bearer auth is a separate opt-in section that stays off by default).
+- Installations upgraded from a build where `expose_http` was already 1: `migrate_v3` preserves the value, while bearer auth defaults to false — so an upgrade can leave an open listener.
 - `skipAuth` is also the single-user desktop default; it is not a remote-auth mode.
 
 ### 3.5 CVSS 3.1 (provisional)

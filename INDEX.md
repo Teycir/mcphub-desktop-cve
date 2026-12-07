@@ -23,6 +23,7 @@
 | `evidence/05-fresh-install-defaults.txt` | Migration defaults, admin seed, UI defaults |
 | `evidence/06-runtime-attempt.txt` | Headless run, migration abort, no listener |
 | `evidence/07-novelty.txt` | Advisories/CVE search results |
+| `evidence/08-poc-run.txt` | End-to-end run of the shipped verification script |
 | `poc/verify_committed_key.sh` | Signs a payload with the repo key and verifies it |
 | `poc/http_exposure_probe.sh` | Unauthenticated requests against an exposed instance |
 | `poc/stdio_server.py` | Minimal MCP stdio server used for the exposure test |

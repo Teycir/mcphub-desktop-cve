@@ -1,12 +1,12 @@
 # MCPHub Desktop — security findings package
 
-Two findings in [skrstop/MCPHub-Desktop](https://github.com/skrstop/MCPHub-Desktop) (Tauri 2 + Rust + React desktop app, ~1.1k stars), reviewed at commit
+Two security findings (plus an informational default-credential issue) in [skrstop/MCPHub-Desktop](https://github.com/skrstop/MCPHub-Desktop) (Tauri 2 + Rust + React desktop app, ~1.1k stars), reviewed at commit
 `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (2026-12-02, app version 26.12.1) and against the latest public release **v26.11.25**.
 
 | ID | Finding | CWE | CVSS 3.1 | Evidence level |
 |----|---------|-----|----------|----------------|
-| **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Runtime-proven** (forged signature verified against the shipped public key and the live update manifests) |
-| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` and ships **authentication disabled by default** (`skipAuth=true`, bearer auth off), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8 provisional** `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | **Source-confirmed only** (runtime blocked, see §Limitations) |
+| **MC-2026-01** | Tauri updater **private signing key is committed to the public repository**, with an empty passphrase and used by CI to sign releases | CWE-321 | **7.5** `AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H` | **Proven (cryptographic)**: forged signature verified against the shipped public key and the live update manifests |
+| **MC-2026-02** | When HTTP exposure is enabled, the MCP/REST surface binds `0.0.0.0:23333` while **bearer auth and OAuth default to off** (and `skipAuth` opens the management gate), so any host on the network can list and call every configured MCP tool | CWE-306 / CWE-1188 | **8.8 provisional** `AV:A/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` | **Source-confirmed only** (runtime blocked, see §Limitations) |
 | MC-2026-03 | Default `admin`/`admin` account seeded and pre-filled in the login form | CWE-1392 | informational (local) | Source-confirmed |
 
 ## Why MC-2026-01 is the primary report

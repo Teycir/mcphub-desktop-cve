@@ -45,6 +45,12 @@ schema_version: [(1, 2, '2026-12-07 19:29:21')]
 config_json: None
 users: []
 
+
+$ rg -n "panicked|index out of bounds" run2.log
+[2026-12-07 19:29:21] [panic] panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-sqlite-0.9.0/src/row.rs:43:51:
+index out of bounds: the len is 9 but the index is 9
+   0: mcphub_lib::install_crash_hook::{closure#0}
+
 Result: the released binary aborted during fresh-DB migration v2 -> v3 (sqlx row index
 panic, row.rs:43, len 9 index 9) before the config row and HTTP service existed. No
 listener on 23333 was established in either run, so the HTTP exposure path could not
