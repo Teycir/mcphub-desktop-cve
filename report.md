@@ -164,9 +164,9 @@ CVE assignment is a CNA judgement. This report records that risk rather than ass
 ### 3.1 Configuration defaults
 
 - `system_config.expose_http INTEGER DEFAULT 0` (`src-tauri/migrations/0001_initial.sql:45`), imported into the JSON config as `exposeHttp: false` by `migrate_v3` (`src-tauri/src/db/migration.rs:1129`). **Fresh installs therefore do not start the server.**
-- `routing.skipAuth` defaults to true: `migrations/0005_default_skip_auth.sql` seeds it and `commands/auth.rs:21-31` (`is_skip_auth_enabled()` → `unwrap_or(true)`); `http_server.rs:1724-1768` (`hub_admin_gate`) repeats the fallback with the comment that default deployments never write `routing.skipAuth`.
-- `routing.enableBearerAuth` defaults to false (`http_server.rs:448-454`).
-- `oauthServer.enabled` defaults to false (`http_server.rs:455-459`).
+- `routing.skipAuth` defaults to true: `migrations/0005_default_skip_auth.sql` seeds it and `commands/auth.rs:21-31` (`is_skip_auth_enabled()` → `unwrap_or(true)`); `src-tauri/src/services/http_server.rs:1724-1768` (`hub_admin_gate`) repeats the fallback with the comment that default deployments never write `routing.skipAuth`.
+- `routing.enableBearerAuth` defaults to false (`src-tauri/src/services/http_server.rs:448-454`).
+- `oauthServer.enabled` defaults to false (`src-tauri/src/services/http_server.rs:455-459`).
 
 **Why the defaults look inconsistent:** `SettingsContext.tsx` initialises `exposeHttp: true` and
 falls back to `?? true` for a missing value, and Rust's `maybe_start()` uses `unwrap_or(true)`.
@@ -182,7 +182,7 @@ it on. Once switched on, the config still lacks authentication.
 
 ### 3.2 Bind and authentication path
 
-- Listener: `TcpListener::bind(("0.0.0.0", port))` (`http_server.rs:4478`); address assembly at `:4503`; startup message at `:4580` advertises `http://0.0.0.0:{port}`. Default port 23333 (`:4842`).
+- Listener: `TcpListener::bind(("0.0.0.0", port))` (`src-tauri/src/services/http_server.rs:4478`); address assembly at `:4503`; startup message at `:4580` advertises `http://0.0.0.0:{port}`. Default port 23333 (`:4842`).
 - `check_bearer_auth_at` (`:431-463`): if both bearer auth and OAuth are disabled, returns `Ok(None)` — i.e. "authenticated as anonymous". **This function does not consult `skipAuth`**; `/servers` and `/rest/*` call it directly (`:801`, `:823`, `:859`), so the REST/MCP surface is open purely because `enableBearerAuth` and `oauthServer.enabled` are false.
 - `hub_admin_gate` (`:1724-1768`): if bearer/OAuth is active, requires a key; otherwise reads `routing.skipAuth` (default **true**) and returns `Ok(None)` — the management routes are then open. `skipAuth` matters here, not on `/rest`.
 - The source comments themselves describe the design: *"The hub binds 0.0.0.0 and serves LAN/remote MCP clients (bearer keys …)"* (`:3427`). The security control is the bearer key — which is off by default.

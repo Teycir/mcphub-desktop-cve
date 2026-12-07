@@ -33,8 +33,9 @@
 | `evidence/13-remote-client.txt` | Remote-client proof from a separate network namespace |
 | `evidence/14-novelty-02.txt` | Documented expectations and novelty for MC-2026-02 |
 | `evidence/15-kali-lan-client.txt` | Unauthenticated tool call from a bridged Kali VM on the LAN |
+| `evidence/key-artifacts-SHA256SUMS.txt` | Hashes of captured upstream key/artifacts |
 | `poc/updater_bundle_test.sh` | Builds and verifies a harmless signed update bundle |
-| `upstream-snapshot/` | Pinned copies of the cited upstream files |
+| `upstream-snapshot/` | Pinned copies of the cited upstream files, `COMMIT.txt` and its own `SHA256SUMS` |
 | `poc/verify_committed_key.sh` | Signs a payload with the repo key and verifies it |
 | `poc/http_exposure_probe.sh` | Unauthenticated requests against an exposed instance |
 | `poc/stdio_server.py` | Minimal MCP stdio server used for the exposure test |
