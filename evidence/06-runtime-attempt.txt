@@ -55,3 +55,9 @@ Result: the released binary aborted during fresh-DB migration v2 -> v3 (sqlx row
 panic, row.rs:43, len 9 index 9) before the config row and HTTP service existed. No
 listener on 23333 was established in either run, so the HTTP exposure path could not
 be exercised at runtime here. MC-2026-02 remains source-confirmed, not runtime-proven.
+
+--- status update, 2026-12-07T19:12Z ---
+This transcript preserves the state at the time of the attempt: the cold start failed and the
+runtime test could not proceed. MC-2026-02 was subsequently proven at runtime on the same build
+after restarting on the migrated database; see evidence/12-runtime-http-proof.txt and
+evidence/13-remote-client.txt. The sentence above is therefore historical, not the current status.
