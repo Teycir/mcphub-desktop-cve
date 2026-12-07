@@ -27,22 +27,80 @@ grep -n TAURI_SIGNING_PRIVATE_KEY .github/workflows/release.yml
 
 Full forgery reproduction: [`poc/verify_committed_key.sh`](poc/verify_committed_key.sh) (demands no secret — the key is in the repo).
 
-## Contents
+## Index
 
-| Path | What |
-|------|------|
-| [`report.md`](report.md) | Full technical report: both findings, code references, impact, CVSS, remediation |
-| [`INDEX.md`](INDEX.md) | File index |
+**Summary and reports**
+
+| File | Contents |
+|------|----------|
+| [`README.md`](README.md) | This file: findings, verification, index, timeline, limitations |
+| [`report.md`](report.md) | Full technical report: both findings, code references, CVSS, remediation |
+| [`INDEX.md`](INDEX.md) | Index of the package |
+| [`PRIORITY.md`](PRIORITY.md) | Fix order for the maintainer |
 | [`SECURITY.md`](SECURITY.md) | Disclosure policy for this package |
-| [`PRIORITY.md`](PRIORITY.md) | What to fix first, and why |
-| [`CVE-SUBMISSION.md`](CVE-SUBMISSION.md) | Ready-to-send CVE request text |
-| [`evidence/`](evidence/) | Captured command transcripts (key, forgery, source review, release manifests, runtime attempt, novelty) |
-| [`poc/`](poc/) | Reproduction scripts and the signed test payload |
-| [`cve-submission/`](cve-submission/) | CNA-oriented attack path, attacker cost, range verification |
-| [`submission/vulncheck/`](submission/vulncheck/) | VulnCheck submission bundle (case not yet assigned) |
-| [`disclosure/`](disclosure/) | Contact log and timeline |
-| [`advisory/upstream-notice.md`](advisory/upstream-notice.md) | Maintainer notice |
-| [`scripts/check-archive.sh`](scripts/check-archive.sh) | Integrity check for this package |
+| [`CVE-SUBMISSION.md`](CVE-SUBMISSION.md) | CVE request text ready for a CNA |
+| [`LICENSE`](LICENSE) | MIT licence for this package |
+| [`SHA256SUMS`](SHA256SUMS) | SHA-256 of every packaged file |
+
+**Evidence transcripts** (`evidence/`)
+
+| File | Contents |
+|------|----------|
+| [`01-committed-key.txt`](evidence/01-committed-key.txt) | Key location, hashes, commit history, CI usage |
+| [`02-signature-forgery.txt`](evidence/02-signature-forgery.txt) | Forged signature, keyid comparison, Ed25519 PASS |
+| [`03-release-artifacts.txt`](evidence/03-release-artifacts.txt) | Release assets, live manifest, Linux `.deb` hash |
+| [`04-http-surface-source.txt`](evidence/04-http-surface-source.txt) | Bind address, auth gates, code excerpts |
+| [`05-fresh-install-defaults.txt`](evidence/05-fresh-install-defaults.txt) | Migration defaults, admin seed, UI defaults |
+| [`06-runtime-attempt.txt`](evidence/06-runtime-attempt.txt) | Headless run, `sqlx` panic, no listener |
+| [`07-novelty.txt`](evidence/07-novelty.txt) | Advisories/CVE search results |
+| [`08-poc-run.txt`](evidence/08-poc-run.txt) | End-to-end run of the shipped verification script |
+| [`key-artifacts-SHA256SUMS.txt`](evidence/key-artifacts-SHA256SUMS.txt) | Hashes of the upstream key, public key and config |
+
+**Reproduction** (`poc/`)
+
+| File | Contents |
+|------|----------|
+| [`verify_committed_key.sh`](poc/verify_committed_key.sh) | Signs a payload with the repo key and verifies it against the shipped public key and live manifests |
+| [`http_exposure_probe.sh`](poc/http_exposure_probe.sh) | Unauthenticated requests against an exposed instance |
+| [`stdio_server.py`](poc/stdio_server.py) | Minimal MCP stdio server used for the exposure test |
+| [`payload.bin`](poc/payload.bin), [`payload.bin.sig`](poc/payload.bin.sig) | Test payload and its signature |
+
+**Disclosure and submission**
+
+| File | Contents |
+|------|----------|
+| [`advisory/upstream-notice.md`](advisory/upstream-notice.md) | Notice text for the maintainer |
+| [`disclosure/contact-log.md`](disclosure/contact-log.md) | Who was contacted, when, through which channel |
+| [`disclosure/timeline.md`](disclosure/timeline.md) | Chronological disclosure record |
+| [`cve-submission/attack-path-simple.md`](cve-submission/attack-path-simple.md) | Attack narrative for a CNA |
+| [`cve-submission/attacker-cost.md`](cve-submission/attacker-cost.md) | Attacker cost breakdown |
+| [`cve-submission/range-verification.txt`](cve-submission/range-verification.txt) | Version and asset verification |
+| [`cve-submission/MANIFEST.txt`](cve-submission/MANIFEST.txt) | Bundle manifest |
+| [`submission/vulncheck/details.md`](submission/vulncheck/details.md) | VulnCheck submission text (case pending) |
+| [`submission/vulncheck/timeline.md`](submission/vulncheck/timeline.md) | VulnCheck case timeline |
+
+**Tooling** (`scripts/`)
+
+| File | Contents |
+|------|----------|
+| [`check-archive.sh`](scripts/check-archive.sh) | Verifies required files, `SHA256SUMS` and key evidence |
+| [`make-dist.sh`](scripts/make-dist.sh) | Builds a distributable zip |
+
+## Timeline (UTC)
+
+| Time | Event |
+|------|-------|
+| 2026-06-17 / 2026-06-18 | Initial commits add `src-tauri/updater/mcphub.key` to the public repository |
+| 2026-11-25 | Release `v26.11.25` shipped; its updater artifacts and live `latest.json` use keyid `9cadccb9c9881edc` |
+| 2026-12-02 | Source reviewed at `c0466b42179c0dd5de69dd374f5d1a6dcb938823` (app 26.12.1) |
+| 2026-12-07T18:24Z | Official Linux `.deb` (v26.11.25) downloaded for a runtime test |
+| 2026-12-07T18:29Z | Headless run: fresh-DB migration v2→v3 aborts (`sqlx` panic); no listener on 23333 |
+| 2026-12-07T18:30Z | Forgery generated and verified: keyid match, live-manifest match, Ed25519 PASS |
+| 2026-12-07T18:34Z | Source evidence captured (bind, auth gates, defaults, release manifests) |
+| 2026-12-07T18:36Z | Novelty check: 0 upstream advisories, 0 CVE mentions in issues |
+| 2026-12-07T18:40Z | `v1.0` published: https://github.com/Teycir/mcphub-desktop-cve |
+| 2026-12-07T18:43Z | `v1.1` re-verification: corrected bearer/`skipAuth` path, line anchors, panic transcript |
+| pending | Maintainer notice, CVE request and VulnCheck submission |
 
 ## Limitations (read before citing)
 
